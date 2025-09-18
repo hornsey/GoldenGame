@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>黄金挖矿游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #2c1810, #8b4513);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+        }
+
+        .game-container {
+            width: 800px;
+            height: 600px;
+            background: linear-gradient(180deg, #87CEEB 0%, #8B4513 50%, #2F1B14 100%);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .game-header {
+            background: rgba(0,0,0,0.8);
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 18px;
+        }
+
+        .score {
+            color: #FFD700;
+            font-weight: bold;
+        }
+
+        .timer {
+            color: #FF6B6B;
+            font-weight: bold;
+            font-size: 20px;
+        }
+
+        .level {
+            color: #4ECDC4;
+            font-weight: bold;
+        }
+
+        .game-area {
+            height: 450px;
+            position: relative;
+            overflow: hidden;
+            cursor: crosshair;
+        }
+
+        .ground {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 300px;
+            background: linear-gradient(180deg, #8B4513 0%, #654321 50%, #2F1B14 100%);
+        }
+
+        .gold-piece {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background: radial-gradient(circle, #FFD700 0%, #FFA500 100%);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 10px rgba(255, 215, 0, 0.5);
+        }
+
+        .gold-piece:hover {
+            transform: scale(1.1);
+            box-shadow: 0 4px 20px rgba(255, 215, 0, 0.8);
+        }
+
+        .gold-piece.small {
+            width: 25px;
+            height: 25px;
+        }
+
+        .gold-piece.medium {
+            width: 40px;
+            height: 40px;
+        }
+
+        .gold-piece.large {
+            width: 60px;
+            height: 60px;
+        }
+
+        .game-controls {
+            background: rgba(0,0,0,0.8);
+            padding: 15px;
+            text-align: center;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #FFD700, #FFA500);
+            color: #2F1B14;
+            border: none;
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 25px;
+            cursor: pointer;
+            margin: 0 10px;
+            transition: all 0.3s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 215, 0, 0.4);
+        }
+
+        .btn:disabled {
+            background: #666;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9);
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            display: none;
+        }
+
+        .mining-effect {
+            position: absolute;
+            pointer-events: none;
+            animation: mining 0.5s ease-out;
+        }
+
+        @keyframes mining {
+            0% {
+                opacity: 1;
+                transform: scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: scale(2);
+            }
+        }
+
+        .level-info {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.8);
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            display: none;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 4px;
+            margin-top: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #FFD700, #FFA500);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <div class="score">分数: <span id="score">0</span></div>
+            <div class="timer">时间: <span id="timer">60</span>秒</div>
+            <div class="level">关卡: <span id="level">1</span></div>
+        </div>
+
+        <div class="game-area" id="gameArea">
+            <div class="ground" id="ground"></div>
+            <div class="level-info" id="levelInfo">
+                <h2>关卡 <span id="levelNum">1</span></h2>
+                <p>目标分数: <span id="targetScore">100</span></p>
+                <button class="btn" onclick="startLevel()">开始关卡</button>
+            </div>
+        </div>
+
+        <div class="game-controls">
+            <button class="btn" id="startBtn" onclick="startGame()">开始游戏</button>
+            <button class="btn" id="pauseBtn" onclick="pauseGame()" disabled>暂停</button>
+            <button class="btn" onclick="resetGame()">重置</button>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+        </div>
+
+        <div class="game-over" id="gameOver">
+            <h2 id="gameOverTitle">游戏结束</h2>
+            <p>最终分数: <span id="finalScore">0</span></p>
+            <p>达到关卡: <span id="finalLevel">1</span></p>
+            <button class="btn" onclick="resetGame()">重新开始</button>
+        </div>
+    </div>
+
+    <script>
+        class GoldMiningGame {
+            constructor() {
+                this.score = 0;
+                this.level = 1;
+                this.timeLeft = 60;
+                this.gameRunning = false;
+                this.gameTimer = null;
+                this.goldTimer = null;
+                this.goldPieces = [];
+                this.targetScore = 100;
+                this.goldSpawnRate = 2000;
+                this.goldValue = { small: 10, medium: 25, large: 50 };
+
+                this.updateDisplay();
+            }
+
+            startGame() {
+                this.gameRunning = true;
+                this.score = 0;
+                this.level = 1;
+                this.timeLeft = 60;
+                this.targetScore = 100;
+
+                document.getElementById('startBtn').disabled = true;
+                document.getElementById('pauseBtn').disabled = false;
+                document.getElementById('gameOver').style.display = 'none';
+                document.getElementById('levelInfo').style.display = 'block';
+
+                this.updateDisplay();
+                this.showLevelInfo();
+            }
+
+            startLevel() {
+                document.getElementById('levelInfo').style.display = 'none';
+                this.startTimer();
+                this.spawnGold();
+                this.updateProgress();
+            }
+
+            startTimer() {
+                this.gameTimer = setInterval(() => {
+                    this.timeLeft--;
+                    this.updateDisplay();
+
+                    if (this.timeLeft <= 0) {
+                        this.endGame();
+                    }
+                }, 1000);
+            }
+
+            spawnGold() {
+                if (!this.gameRunning) return;
+
+                const gameArea = document.getElementById('gameArea');
+                const gold = document.createElement('div');
+                gold.className = 'gold-piece';
+
+                // 随机大小
+                const sizes = ['small', 'medium', 'large'];
+                const size = sizes[Math.floor(Math.random() * sizes.length)];
+                gold.classList.add(size);
+
+                // 随机位置
+                const x = Math.random() * (gameArea.offsetWidth - 60);
+                const y = Math.random() * 200 + 150; // 在地面区域
+
+                gold.style.left = x + 'px';
+                gold.style.top = y + 'px';
+
+                // 点击事件
+                gold.addEventListener('click', (e) => this.mineGold(e, gold, size));
+
+                gameArea.appendChild(gold);
+                this.goldPieces.push(gold);
+
+                // 自动消失
+                setTimeout(() => {
+                    if (gold.parentNode) {
+                        gold.parentNode.removeChild(gold);
+                        this.goldPieces = this.goldPieces.filter(g => g !== gold);
+                    }
+                }, 5000);
+
+                // 下一块黄金
+                this.goldTimer = setTimeout(() => this.spawnGold(), this.goldSpawnRate);
+            }
+
+            mineGold(event, gold, size) {
+                if (!this.gameRunning) return;
+
+                event.preventDefault();
+
+                // 增加分数
+                this.score += this.goldValue[size];
+                this.updateDisplay();
+                this.updateProgress();
+
+                // 创建挖掘效果
+                this.createMiningEffect(event.clientX, event.clientY);
+
+                // 移除黄金
+                gold.parentNode.removeChild(gold);
+                this.goldPieces = this.goldPieces.filter(g => g !== gold);
+
+                // 检查是否达到目标分数
+                if (this.score >= this.targetScore) {
+                    this.nextLevel();
+                }
+            }
+
+            createMiningEffect(x, y) {
+                const effect = document.createElement('div');
+                effect.className = 'mining-effect';
+                effect.innerHTML = '💰';
+                effect.style.left = (x - 20) + 'px';
+                effect.style.top = (y - 20) + 'px';
+                effect.style.fontSize = '24px';
+
+                document.body.appendChild(effect);
+
+                setTimeout(() => {
+                    if (effect.parentNode) {
+                        effect.parentNode.removeChild(effect);
+                    }
+                }, 500);
+            }
+
+            nextLevel() {
+                this.level++;
+                this.targetScore = this.level * 100;
+                this.goldSpawnRate = Math.max(1000, 2000 - (this.level - 1) * 200);
+
+                // 清除当前黄金
+                this.goldPieces.forEach(gold => {
+                    if (gold.parentNode) {
+                        gold.parentNode.removeChild(gold);
+                    }
+                });
+                this.goldPieces = [];
+
+                // 停止计时器
+                clearTimeout(this.goldTimer);
+
+                // 显示关卡信息
+                this.showLevelInfo();
+            }
+
+            showLevelInfo() {
+                document.getElementById('levelNum').textContent = this.level;
+                document.getElementById('targetScore').textContent = this.targetScore;
+                document.getElementById('levelInfo').style.display = 'block';
+            }
+
+            pauseGame() {
+                if (this.gameRunning) {
+                    this.gameRunning = false;
+                    clearInterval(this.gameTimer);
+                    clearTimeout(this.goldTimer);
+                    document.getElementById('pauseBtn').textContent = '继续';
+                } else {
+                    this.gameRunning = true;
+                    this.startTimer();
+                    this.spawnGold();
+                    document.getElementById('pauseBtn').textContent = '暂停';
+                }
+            }
+
+            endGame() {
+                this.gameRunning = false;
+                clearInterval(this.gameTimer);
+                clearTimeout(this.goldTimer);
+
+                document.getElementById('startBtn').disabled = false;
+                document.getElementById('pauseBtn').disabled = true;
+                document.getElementById('pauseBtn').textContent = '暂停';
+
+                document.getElementById('finalScore').textContent = this.score;
+                document.getElementById('finalLevel').textContent = this.level;
+                document.getElementById('gameOver').style.display = 'block';
+            }
+
+            resetGame() {
+                this.gameRunning = false;
+                clearInterval(this.gameTimer);
+                clearTimeout(this.goldTimer);
+
+                this.score = 0;
+                this.level = 1;
+                this.timeLeft = 60;
+                this.targetScore = 100;
+
+                // 清除所有黄金
+                this.goldPieces.forEach(gold => {
+                    if (gold.parentNode) {
+                        gold.parentNode.removeChild(gold);
+                    }
+                });
+                this.goldPieces = [];
+
+                document.getElementById('startBtn').disabled = false;
+                document.getElementById('pauseBtn').disabled = true;
+                document.getElementById('pauseBtn').textContent = '暂停';
+                document.getElementById('gameOver').style.display = 'none';
+                document.getElementById('levelInfo').style.display = 'none';
+
+                this.updateDisplay();
+                this.updateProgress();
+            }
+
+            updateDisplay() {
+                document.getElementById('score').textContent = this.score;
+                document.getElementById('timer').textContent = this.timeLeft;
+                document.getElementById('level').textContent = this.level;
+            }
+
+            updateProgress() {
+                const progress = Math.min(100, (this.score / this.targetScore) * 100);
+                document.getElementById('progressFill').style.width = progress + '%';
+            }
+        }
+
+        // 初始化游戏
+        const game = new GoldMiningGame();
+
+        // 全局函数
+        function startGame() {
+            game.startGame();
+        }
+
+        function pauseGame() {
+            game.pauseGame();
+        }
+
+        function resetGame() {
+            game.resetGame();
+        }
+
+        function startLevel() {
+            game.startLevel();
+        }
+    </script>
+</body>
+</html>
