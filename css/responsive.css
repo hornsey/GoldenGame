@@ -1,0 +1,346 @@
+/* 响应式设计 - 移动设备优化 */
+
+/* 小屏幕设备 (手机) */
+@media screen and (max-width: 768px) {
+    .game-title {
+        font-size: 2rem;
+    }
+
+    .menu-container {
+        padding: 20px;
+        margin: 10px;
+    }
+
+    .menu-btn {
+        font-size: 1rem;
+        padding: 12px 25px;
+        min-width: 180px;
+    }
+
+    #gameCanvas {
+        width: 95vw;
+        height: 60vh;
+        max-width: none;
+        max-height: none;
+    }
+
+    .game-hud {
+        top: 10px;
+        left: 10px;
+        right: 10px;
+        bottom: 10px;
+    }
+
+    .hud-top {
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 10px 15px;
+    }
+
+    .hud-bottom {
+        padding: 10px 15px;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .score-panel, .money-panel, .target-panel, .time-panel {
+        font-size: 1rem;
+        flex: 1;
+        min-width: 80px;
+        text-align: center;
+    }
+
+    .hud-btn {
+        font-size: 0.9rem;
+        padding: 8px 15px;
+    }
+
+    .progress-bar {
+        margin: 0 10px;
+        flex: 2;
+    }
+
+    .control-hint {
+        bottom: 60px;
+        font-size: 0.9rem;
+        padding: 8px 15px;
+    }
+
+    .shop-grid {
+        grid-template-columns: 1fr;
+        gap: 15px;
+    }
+
+    .shop-item {
+        padding: 15px;
+    }
+
+    .setting-item {
+        flex-direction: column;
+        gap: 10px;
+        text-align: center;
+    }
+
+    .result-stats {
+        font-size: 1rem;
+    }
+}
+
+/* 超小屏幕设备 */
+@media screen and (max-width: 480px) {
+    .game-title {
+        font-size: 1.5rem;
+        margin-bottom: 20px;
+    }
+
+    .menu-container {
+        padding: 15px;
+        margin: 5px;
+    }
+
+    .menu-btn {
+        font-size: 0.9rem;
+        padding: 10px 20px;
+        min-width: 150px;
+    }
+
+    #gameCanvas {
+        width: 98vw;
+        height: 55vh;
+    }
+
+    .hud-top {
+        font-size: 0.9rem;
+        padding: 8px 12px;
+    }
+
+    .hud-bottom {
+        padding: 8px 12px;
+    }
+
+    .score-panel, .money-panel, .target-panel, .time-panel {
+        font-size: 0.8rem;
+    }
+
+    .hud-btn {
+        font-size: 0.8rem;
+        padding: 6px 12px;
+    }
+
+    .control-hint {
+        font-size: 0.8rem;
+        bottom: 50px;
+        padding: 6px 12px;
+    }
+
+    .loading-bar {
+        width: 250px;
+    }
+}
+
+/* 平板设备 */
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+    .game-title {
+        font-size: 2.5rem;
+    }
+
+    #gameCanvas {
+        width: 90vw;
+        height: 70vh;
+    }
+
+    .shop-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px;
+    }
+}
+
+/* 大屏幕设备 */
+@media screen and (min-width: 1025px) {
+    .game-title {
+        font-size: 3.5rem;
+    }
+
+    #gameCanvas {
+        width: 800px;
+        height: 600px;
+    }
+
+    .shop-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 25px;
+    }
+
+    .menu-container {
+        padding: 50px;
+    }
+}
+
+/* 横屏优化 */
+@media screen and (orientation: landscape) and (max-height: 600px) {
+    .game-title {
+        font-size: 1.8rem;
+        margin-bottom: 15px;
+    }
+
+    .menu-container {
+        padding: 20px;
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+
+    .menu-buttons {
+        gap: 10px;
+    }
+
+    .menu-btn {
+        padding: 10px 25px;
+        font-size: 1rem;
+    }
+
+    #gameCanvas {
+        height: 85vh;
+        width: auto;
+    }
+
+    .hud-top {
+        padding: 8px 15px;
+    }
+
+    .hud-bottom {
+        padding: 8px 15px;
+    }
+
+    .control-hint {
+        bottom: 40px;
+        font-size: 0.9rem;
+    }
+}
+
+/* 触摸设备优化 */
+@media (hover: none) and (pointer: coarse) {
+    .menu-btn, .hud-btn, .upgrade-btn {
+        min-height: 44px; /* 确保触摸目标足够大 */
+        touch-action: manipulation;
+    }
+
+    .menu-btn:hover, .hud-btn:hover, .upgrade-btn:hover {
+        transform: none; /* 移除悬停效果，避免触摸设备上的问题 */
+    }
+
+    .menu-btn:active, .hud-btn:active, .upgrade-btn:active {
+        transform: scale(0.95);
+        transition: transform 0.1s ease;
+    }
+
+    /* 增大点击区域 */
+    .setting-item input[type="checkbox"] {
+        width: 24px;
+        height: 24px;
+    }
+
+    .setting-item select {
+        padding: 8px;
+        font-size: 16px; /* 防止iOS缩放 */
+    }
+}
+
+/* 高分辨率屏幕优化 */
+@media screen and (-webkit-min-device-pixel-ratio: 2),
+       screen and (min-resolution: 192dpi) {
+    #gameCanvas {
+        image-rendering: -webkit-optimize-contrast;
+        image-rendering: crisp-edges;
+    }
+
+    .game-title {
+        font-weight: 600;
+    }
+}
+
+/* 深色主题检测 */
+@media (prefers-color-scheme: dark) {
+    .menu-container {
+        background: linear-gradient(145deg, #1a1a1a, #2d2d2d);
+        border-color: #FFD700;
+    }
+
+    .setting-item input, .setting-item select {
+        background: #1a1a1a;
+        border-color: #444;
+    }
+}
+
+/* 减少动画偏好检测 */
+@media (prefers-reduced-motion: reduce) {
+    .menu-btn, .hud-btn, .upgrade-btn {
+        transition: none;
+    }
+
+    .game-title {
+        animation: none;
+    }
+
+    .progress-fill, .loading-fill {
+        transition: none;
+    }
+
+    .menu-screen {
+        transition: none;
+    }
+}
+
+/* 打印样式 */
+@media print {
+    .game-wrapper {
+        display: none;
+    }
+}
+
+/* 无障碍优化 */
+@media (prefers-contrast: high) {
+    .menu-btn, .hud-btn {
+        border-width: 3px;
+    }
+
+    .game-title {
+        text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.9);
+    }
+
+    .label {
+        font-weight: bold;
+    }
+}
+
+/* 键盘导航优化 */
+.menu-btn:focus, .hud-btn:focus, .upgrade-btn:focus {
+    outline: 3px solid #FFD700;
+    outline-offset: 2px;
+}
+
+.setting-item input:focus, .setting-item select:focus {
+    outline: 2px solid #FFD700;
+    outline-offset: 1px;
+}
+
+/* 游戏特定的响应式调整 */
+@media screen and (max-width: 768px) {
+    /* 移动设备上的画布触摸优化 */
+    #gameCanvas {
+        touch-action: none;
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        -khtml-user-select: none;
+        -moz-user-select: none;
+        -ms-user-select: none;
+        user-select: none;
+    }
+
+    /* 防止页面滚动 */
+    body {
+        overflow: hidden;
+        position: fixed;
+        width: 100%;
+        height: 100%;
+    }
+}
