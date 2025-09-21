@@ -16,7 +16,7 @@ class Player {
         // 摆动参数
         this.swingAngle = 0;
         this.swingSpeed = 0.02;
-        this.maxSwingAngle = Math.PI / 3; // 60度
+        this.maxSwingAngle = Math.PI; // 180度 (改为180度全循环)
 
         // 升级属性
         this.hookPower = 1;
@@ -111,12 +111,14 @@ class Player {
 
     // 更新待机状态
     updateIdle(deltaTime) {
-        // 钩子左右摆动
-        this.swingAngle += this.swingSpeed * this.direction;
+        // 钩子连续180度循环摆动
+        this.swingAngle += this.swingSpeed;
 
-        if (Math.abs(this.swingAngle) >= this.maxSwingAngle) {
-            this.direction *= -1;
-            this.swingAngle = Utils.clamp(this.swingAngle, -this.maxSwingAngle, this.maxSwingAngle);
+        // 保持角度在-PI到PI范围内（180度循环）
+        if (this.swingAngle > Math.PI) {
+            this.swingAngle = -Math.PI;
+        } else if (this.swingAngle < -Math.PI) {
+            this.swingAngle = Math.PI;
         }
 
         // 更新钩子位置
@@ -130,12 +132,14 @@ class Player {
 
     // 更新摆动状态
     updateSwinging(deltaTime) {
-        // 继续摆动
-        this.swingAngle += this.swingSpeed * this.direction;
+        // 继续连续180度循环摆动
+        this.swingAngle += this.swingSpeed;
 
-        if (Math.abs(this.swingAngle) >= this.maxSwingAngle) {
-            this.direction *= -1;
-            this.swingAngle = Utils.clamp(this.swingAngle, -this.maxSwingAngle, this.maxSwingAngle);
+        // 保持角度在-PI到PI范围内（180度循环）
+        if (this.swingAngle > Math.PI) {
+            this.swingAngle = -Math.PI;
+        } else if (this.swingAngle < -Math.PI) {
+            this.swingAngle = Math.PI;
         }
 
         // 更新钩子位置
@@ -323,7 +327,7 @@ class Hook extends PhysicsObject {
 
         // 钩子属性
         this.power = 1;
-        this.maxLength = 400;
+        this.maxLength = 1000; // 增加最大长度
         this.extendSpeed = 5;
         this.retractSpeed = 3;
 
@@ -386,10 +390,10 @@ class Hook extends PhysicsObject {
 
     // 更新延伸状态
     updateExtending() {
-        // 物理引擎会处理位置更新
-        // 检查是否撞到地面或边界
-        if (this.y >= this.player.y + this.maxLength ||
-            this.x < 0 || this.x > 800 || this.y > 600) {
+        // 检查是否撞到屏幕边界（而不是最大长度限制）
+        const canvas = this.player.game?.canvas || { width: 800, height: 600 };
+
+        if (this.x < 0 || this.x > canvas.width || this.y > canvas.height) {
             this.startRetracting();
         }
     }

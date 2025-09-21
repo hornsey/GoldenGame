@@ -7,7 +7,7 @@ class UIManager {
         this.tooltips = [];
 
         // UI状态
-        this.currentScreen = 'loading';
+        this.currentScreen = 'loadingScreen';
         this.isTransitioning = false;
 
         // 初始化UI元素
@@ -171,6 +171,14 @@ class UIManager {
         this.isTransitioning = true;
 
         try {
+            // 特殊处理：如果当前是加载屏幕，确保隐藏它
+            if (this.currentScreen === 'loadingScreen') {
+                const loadingElement = this.elements.get('loadingScreen');
+                if (loadingElement) {
+                    loadingElement.classList.add('hidden');
+                }
+            }
+
             // 隐藏当前屏幕
             const currentElement = this.elements.get(this.currentScreen);
             if (currentElement) {

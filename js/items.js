@@ -568,8 +568,28 @@ class ItemFactory {
 
         for (let i = 0; i < count; i++) {
             const x = Utils.randomBetween(bounds.minX, bounds.maxX);
-            const y = Utils.randomBetween(bounds.minY, bounds.maxY);
-            const item = this.generateRandomItem(x, y, distribution);
+
+            // 根据物品类型决定生成位置
+            const types = Object.keys(distribution);
+            const weights = Object.values(distribution);
+            const selectedType = Utils.weightedRandomChoice(types, weights);
+
+            let y;
+            // 钻石和宝石类物品倾向于在下方生成
+            if (selectedType.includes('diamond') || selectedType.includes('gem') ||
+                selectedType.includes('ruby') || selectedType.includes('sapphire') ||
+                selectedType.includes('emerald')) {
+                // 钻石等贵重物品更多在下方70%-100%的区域
+                y = Utils.randomBetween(bounds.minY + (bounds.maxY - bounds.minY) * 0.7, bounds.maxY);
+            } else if (selectedType.includes('gold') || selectedType.includes('treasure')) {
+                // 黄金等中等价值物品在下方50%-90%的区域
+                y = Utils.randomBetween(bounds.minY + (bounds.maxY - bounds.minY) * 0.5, bounds.maxY * 0.9);
+            } else {
+                // 普通物品（石头、骨头等）分布在整个下半部分
+                y = Utils.randomBetween(bounds.minY, bounds.maxY);
+            }
+
+            const item = this.createItem(x, y, selectedType);
 
             if (item) {
                 items.push(item);

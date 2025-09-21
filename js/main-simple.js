@@ -5,11 +5,8 @@
     // 全局游戏实例
     let game = null;
 
-    // 等待所有脚本加载完成
-    document.addEventListener('DOMContentLoaded', function() {
-        // 等待一小段时间确保所有脚本都已加载
-        setTimeout(initializeGame, 100);
-    });
+    // 暴露初始化函数到全局
+    window.initializeGame = initializeGame;
 
     // 初始化游戏
     async function initializeGame() {
@@ -30,6 +27,9 @@
             // 创建游戏实例
             game = new Game();
             window.game = game; // 暴露到全局用于调试
+
+            // 调用初始化方法
+            await game.initialize();
 
             updateProgress(100, '初始化完成!');
 

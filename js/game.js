@@ -37,8 +37,8 @@ class Game {
             perfectRounds: 0
         };
 
-        // 初始化
-        this.initialize();
+        // 标记为未初始化
+        this.initialized = false;
     }
 
     // 初始化游戏
@@ -70,6 +70,9 @@ class Game {
             this.updateLoadingProgress(100, '加载完成!');
             await this.delay(500);
 
+            // 立即隐藏加载界面
+            this.hideLoadingScreen();
+
             // 启动游戏循环
             this.startGameLoop();
 
@@ -79,6 +82,9 @@ class Game {
                 this.setState('menu');
                 this.uiManager.showScreen('mainMenu');
             }, 1000);
+
+            // 标记初始化完成
+            this.initialized = true;
 
         } catch (error) {
             console.error('游戏初始化失败:', error);
@@ -158,6 +164,7 @@ class Game {
 
         // 创建玩家
         this.player = new Player(config.player.startX, config.player.startY, config.player);
+        this.player.game = this; // 添加对游戏实例的引用
 
         // 应用升级
         const playerData = this.storage.getPlayerData();
@@ -681,6 +688,27 @@ class Game {
             }
         } catch (error) {
             console.warn('更新加载进度失败:', error);
+        }
+    }
+
+    // 隐藏加载界面
+    hideLoadingScreen() {
+        try {
+            console.log('隐藏加载界面');
+
+            // 直接操作DOM隐藏加载界面
+            const loadingScreen = document.getElementById('loadingScreen');
+            if (loadingScreen) {
+                loadingScreen.classList.add('hidden');
+                loadingScreen.style.display = 'none'; // 确保隐藏
+            }
+
+            // 如果UI管理器已初始化，也通过它更新
+            if (this.uiManager) {
+                this.uiManager.currentScreen = 'hidden'; // 重置当前屏幕状态
+            }
+        } catch (error) {
+            console.warn('隐藏加载界面失败:', error);
         }
     }
 
