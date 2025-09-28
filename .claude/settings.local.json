@@ -4,7 +4,10 @@
       "mcp__playwright__browser_console_messages",
       "mcp__playwright__browser_navigate",
       "mcp__playwright__browser_wait_for",
-      "mcp__playwright__browser_click"
+      "mcp__playwright__browser_click",
+      "Bash(start mining-game.html)",
+      "Bash(dir:*)",
+      "Bash(start test-optimized.html)"
     ],
     "deny": [],
     "ask": []

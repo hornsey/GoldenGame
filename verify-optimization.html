@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>优化验证对比 - 抓手摆动和矿物分布</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background-color: #1a1a1a;
+            color: white;
+            font-family: Arial, sans-serif;
+        }
+
+        .comparison {
+            display: flex;
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .section {
+            flex: 1;
+            padding: 20px;
+            background: rgba(139, 69, 19, 0.3);
+            border-radius: 10px;
+        }
+
+        .canvas-container {
+            text-align: center;
+            margin: 15px 0;
+        }
+
+        canvas {
+            border: 2px solid #8B4513;
+            background: linear-gradient(to bottom, #87CEEB 0%, #4682B4 40%, #8B4513 40%, #2F1B14 100%);
+        }
+
+        .controls {
+            text-align: center;
+            margin: 10px 0;
+        }
+
+        button {
+            background: #8B4513;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            margin: 3px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        button:hover {
+            background: #A0522D;
+        }
+
+        .status {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 12px;
+        }
+
+        .highlight {
+            background: #4CAF50;
+            padding: 2px 6px;
+            border-radius: 3px;
+            color: white;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <h1>🎮 优化验证对比测试</h1>
+
+    <div class="comparison">
+        <!-- 优化后版本 -->
+        <div class="section">
+            <h2>✅ 优化后版本</h2>
+            <ul>
+                <li><span class="highlight">钟摆式摆动</span> - 左右60度范围</li>
+                <li><span class="highlight">分层分布</span> - 珍贵矿物在深层</li>
+                <li><span class="highlight">防重叠</span> - 最小间距30px</li>
+            </ul>
+
+            <div class="canvas-container">
+                <canvas id="optimizedCanvas" width="400" height="300"></canvas>
+            </div>
+
+            <div class="controls">
+                <button onclick="startOptimized()">开始游戏</button>
+                <button onclick="addItemsOptimized()">添加矿物</button>
+                <button onclick="clearOptimized()">清空</button>
+            </div>
+
+            <div id="optimizedStatus" class="status">
+                状态: 未初始化
+            </div>
+        </div>
+
+        <!-- 原版对比 -->
+        <div class="section">
+            <h2>📋 功能说明</h2>
+            <h3>抓手摆动优化:</h3>
+            <p>• 原版: 360度连续旋转摆动</p>
+            <p>• <strong>优化后: 钟摆式左右摆动（±30度）</strong></p>
+
+            <h3>矿物分布优化:</h3>
+            <p>• 原版: 随机分布，可能重叠</p>
+            <p>• <strong>优化后: 分层 + 散开分布</strong></p>
+            <ul>
+                <li>钻石: 深层 (80%-100%)</li>
+                <li>大金块: 深层 (60%-90%)</li>
+                <li>中金块: 中深层 (40%-80%)</li>
+                <li>小金块: 中层 (20%-70%)</li>
+                <li>石头/骨头: 全区域</li>
+            </ul>
+
+            <h3>防重叠机制:</h3>
+            <p>• 最小间距: 30像素</p>
+            <p>• 最大尝试: 50次定位</p>
+            <p>• 确保矿物散开分布</p>
+
+            <div class="status">
+                <strong>验证要点:</strong><br>
+                1. 观察抓手是否钟摆式摆动<br>
+                2. 检查矿物是否分层分布<br>
+                3. 确认矿物间距是否合理<br>
+                4. 测试抓取功能是否正常
+            </div>
+        </div>
+    </div>
+
+    <!-- 加载游戏脚本 -->
+    <script src="js/utils.js"></script>
+    <script src="js/physics.js"></script>
+    <script src="js/items.js"></script>
+    <script src="js/player.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/game.js"></script>
+
+    <script>
+        let optimizedGame = null;
+
+        // 初始化优化版游戏
+        async function initOptimizedGame() {
+            try {
+                console.log('🔧 初始化优化版游戏...');
+
+                // 创建简化的游戏实例用于演示
+                const canvas = document.getElementById('optimizedCanvas');
+                const ctx = canvas.getContext('2d');
+
+                // 创建简化的游戏对象结构
+                optimizedGame = {
+                    canvas: canvas,
+                    ctx: ctx,
+                    items: [],
+                    player: null,
+                    physics: new PhysicsEngine(),
+                    itemFactory: new ItemFactory(),
+                    storage: new GameStorage(),
+                    config: new GameConfig(),
+                    state: 'idle',
+                    lastTime: 0,
+                    animationFrame: null
+                };
+
+                // 创建玩家
+                optimizedGame.player = new Player(200, 30, optimizedGame.config.gameSettings.player);
+                optimizedGame.player.game = optimizedGame;
+
+                // 启动游戏循环
+                startOptimizedGameLoop();
+
+                updateOptimizedStatus('✅ 已初始化 - 观察钟摆式摆动');
+                console.log('✅ 优化版游戏初始化成功');
+
+            } catch (error) {
+                console.error('❌ 优化版游戏初始化失败:', error);
+                updateOptimizedStatus('❌ 初始化失败: ' + error.message);
+            }
+        }
+
+        // 启动优化版游戏循环
+        function startOptimizedGameLoop() {
+            const gameLoop = (currentTime) => {
+                const deltaTime = currentTime - optimizedGame.lastTime;
+                optimizedGame.lastTime = currentTime;
+
+                // 更新
+                if (optimizedGame.player) {
+                    optimizedGame.player.update(deltaTime);
+                }
+                optimizedGame.physics.update();
+
+                // 渲染
+                optimizedGame.ctx.clearRect(0, 0, optimizedGame.canvas.width, optimizedGame.canvas.height);
+
+                // 绘制背景
+                drawBackground(optimizedGame.ctx);
+
+                // 绘制物品
+                optimizedGame.items.forEach(item => item.draw(optimizedGame.ctx));
+
+                // 绘制玩家
+                if (optimizedGame.player) {
+                    optimizedGame.player.draw(optimizedGame.ctx);
+                }
+
+                // 绘制摆动信息
+                drawSwingInfo(optimizedGame.ctx);
+
+                optimizedGame.animationFrame = requestAnimationFrame(gameLoop);
+            };
+
+            optimizedGame.animationFrame = requestAnimationFrame(gameLoop);
+        }
+
+        // 绘制背景
+        function drawBackground(ctx) {
+            const { width, height } = ctx.canvas;
+
+            // 天空渐变
+            const skyGradient = ctx.createLinearGradient(0, 0, 0, height * 0.4);
+            skyGradient.addColorStop(0, '#87CEEB');
+            skyGradient.addColorStop(1, '#4682B4');
+            ctx.fillStyle = skyGradient;
+            ctx.fillRect(0, 0, width, height * 0.4);
+
+            // 地面渐变
+            const groundGradient = ctx.createLinearGradient(0, height * 0.4, 0, height);
+            groundGradient.addColorStop(0, '#8B4513');
+            groundGradient.addColorStop(1, '#2F1B14');
+            ctx.fillStyle = groundGradient;
+            ctx.fillRect(0, height * 0.4, width, height * 0.6);
+
+            // 地面装饰
+            ctx.fillStyle = '#228B22';
+            ctx.fillRect(0, height * 0.4, width, 5);
+        }
+
+        // 绘制摆动信息
+        function drawSwingInfo(ctx) {
+            if (!optimizedGame.player) return;
+
+            const player = optimizedGame.player;
+            const angle = player.swingAngle * 180 / Math.PI;
+            const maxAngle = player.maxSwingAngle * 180 / Math.PI;
+
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+            ctx.fillRect(5, 5, 160, 80);
+
+            ctx.fillStyle = '#FFD700';
+            ctx.font = '12px monospace';
+            ctx.fillText(`摆动角度: ${angle.toFixed(1)}°`, 10, 20);
+            ctx.fillText(`范围: ±${maxAngle.toFixed(1)}°`, 10, 35);
+            ctx.fillText(`方向: ${player.swingDirection > 0 ? '→' : '←'}`, 10, 50);
+            ctx.fillText(`状态: ${player.state}`, 10, 65);
+            ctx.fillText(`矿物: ${optimizedGame.items.length}`, 10, 80);
+        }
+
+        // 开始优化版游戏
+        function startOptimized() {
+            if (optimizedGame && optimizedGame.player) {
+                optimizedGame.state = 'playing';
+                updateOptimizedStatus('🎮 游戏进行中 - 点击发射钩子');
+            }
+        }
+
+        // 添加矿物到优化版
+        function addItemsOptimized() {
+            if (!optimizedGame) return;
+
+            const bounds = {
+                minX: 20,
+                maxX: optimizedGame.canvas.width - 20,
+                minY: optimizedGame.canvas.height * 0.5,
+                maxY: optimizedGame.canvas.height - 20
+            };
+
+            const distribution = {
+                gold_small: 0.3,
+                gold_medium: 0.2,
+                gold_large: 0.15,
+                diamond: 0.1,
+                stone: 0.2,
+                bone: 0.05
+            };
+
+            // 清空现有物品
+            optimizedGame.items = [];
+
+            // 使用优化的生成算法
+            const newItems = optimizedGame.itemFactory.generateItems(15, bounds, distribution);
+
+            newItems.forEach(item => {
+                optimizedGame.items.push(item);
+                optimizedGame.physics.addObject(item);
+            });
+
+            updateOptimizedStatus(`✅ 已添加 ${newItems.length} 个矿物 - 观察分层分布`);
+            console.log('🔍 矿物分布详情:', newItems.map(item => ({
+                type: item.type,
+                x: Math.round(item.x),
+                y: Math.round(item.y),
+                depth: Math.round((item.y - bounds.minY) / (bounds.maxY - bounds.minY) * 100) + '%'
+            })));
+        }
+
+        // 清空优化版
+        function clearOptimized() {
+            if (optimizedGame) {
+                optimizedGame.items = [];
+                optimizedGame.physics.objects = optimizedGame.player ? [optimizedGame.player.hook] : [];
+                updateOptimizedStatus('🧹 已清空矿物');
+            }
+        }
+
+        // 更新优化版状态
+        function updateOptimizedStatus(message) {
+            const statusEl = document.getElementById('optimizedStatus');
+            if (statusEl) {
+                statusEl.textContent = message;
+            }
+        }
+
+        // 点击发射钩子
+        document.getElementById('optimizedCanvas').addEventListener('click', function() {
+            if (optimizedGame && optimizedGame.player && optimizedGame.state === 'playing') {
+                optimizedGame.player.shoot();
+                updateOptimizedStatus('🎯 钩子发射！');
+            }
+        });
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('📋 优化验证页面加载完成');
+            initOptimizedGame();
+        });
+
+        // 清理资源
+        window.addEventListener('beforeunload', function() {
+            if (optimizedGame && optimizedGame.animationFrame) {
+                cancelAnimationFrame(optimizedGame.animationFrame);
+            }
+        });
+    </script>
+</body>
+</html>

@@ -13,10 +13,12 @@ class Player {
         this.hook = new Hook(x, y + 30, this);
         this.rope = new Rope(this, this.hook);
 
-        // 摆动参数
-        this.swingAngle = 0;
-        this.swingSpeed = 0.02;
-        this.maxSwingAngle = Math.PI; // 180度 (改为180度全循环)
+        // 摆动参数 - 160度水平摆动（左右各80度）
+        this.swingAngle = 0; // 中心位置为0度（垂直向下）
+        this.swingSpeed = 0.008; // 降低速度以适应更大范围
+        this.maxSwingAngle = Math.PI * 80 / 180; // 80度（左右各80度，总计160度）
+        this.swingDirection = 1; // 摆动方向
+        this.ropeLength = 80; // 绳索长度（保持固定）
 
         // 升级属性
         this.hookPower = 1;
@@ -111,40 +113,28 @@ class Player {
 
     // 更新待机状态
     updateIdle(deltaTime) {
-        // 钩子连续180度循环摆动
-        this.swingAngle += this.swingSpeed;
-
-        // 保持角度在-PI到PI范围内（180度循环）
-        if (this.swingAngle > Math.PI) {
-            this.swingAngle = -Math.PI;
-        } else if (this.swingAngle < -Math.PI) {
-            this.swingAngle = Math.PI;
-        }
-
-        // 更新钩子位置
-        const hookX = this.x + Math.sin(this.swingAngle) * 50;
-        const hookY = this.y + 30;
-        this.hook.setPosition(hookX, hookY);
-        this.rope.updateEndpoints();
-
         this.state = 'swinging';
     }
 
-    // 更新摆动状态
+    // 更新摆动状态 - 160度水平摆动
     updateSwinging(deltaTime) {
-        // 继续连续180度循环摆动
-        this.swingAngle += this.swingSpeed;
+        // 水平钟摆式摆动，从左侧接近水平到右侧接近水平
+        this.swingAngle += this.swingSpeed * this.swingDirection;
 
-        // 保持角度在-PI到PI范围内（180度循环）
-        if (this.swingAngle > Math.PI) {
-            this.swingAngle = -Math.PI;
-        } else if (this.swingAngle < -Math.PI) {
-            this.swingAngle = Math.PI;
+        // 检查摆动边界（左右各80度）
+        if (this.swingAngle >= this.maxSwingAngle) {
+            this.swingAngle = this.maxSwingAngle;
+            this.swingDirection = -1; // 向左摆动
+        } else if (this.swingAngle <= -this.maxSwingAngle) {
+            this.swingAngle = -this.maxSwingAngle;
+            this.swingDirection = 1; // 向右摆动
         }
 
-        // 更新钩子位置
-        const hookX = this.x + Math.sin(this.swingAngle) * 50;
-        const hookY = this.y + 30;
+        // 更新钩子位置 - 保持固定绳索长度的水平摆动
+        // 使用sin和cos来计算水平和垂直位置
+        const hookX = this.x + Math.sin(this.swingAngle) * this.ropeLength;
+        const hookY = this.y + 30 + Math.cos(this.swingAngle) * this.ropeLength;
+
         this.hook.setPosition(hookX, hookY);
         this.rope.updateEndpoints();
     }
@@ -310,6 +300,7 @@ class Player {
     reset() {
         this.state = 'idle';
         this.swingAngle = 0;
+        this.swingDirection = 1;
         this.direction = 1;
         this.hook.reset();
         this.rope.reset();

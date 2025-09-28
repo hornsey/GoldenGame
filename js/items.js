@@ -565,34 +565,76 @@ class ItemFactory {
     // 批量生成物品
     generateItems(count, bounds, distribution) {
         const items = [];
+        const minDistance = 30; // 物品之间的最小距离，确保散开
+        const maxAttempts = 50; // 每个物品的最大尝试次数
+        const placedPositions = []; // 已放置物品的位置
 
         for (let i = 0; i < count; i++) {
-            const x = Utils.randomBetween(bounds.minX, bounds.maxX);
-
-            // 根据物品类型决定生成位置
             const types = Object.keys(distribution);
             const weights = Object.values(distribution);
             const selectedType = Utils.weightedRandomChoice(types, weights);
 
-            let y;
-            // 钻石和宝石类物品倾向于在下方生成
-            if (selectedType.includes('diamond') || selectedType.includes('gem') ||
-                selectedType.includes('ruby') || selectedType.includes('sapphire') ||
-                selectedType.includes('emerald')) {
-                // 钻石等贵重物品更多在下方70%-100%的区域
-                y = Utils.randomBetween(bounds.minY + (bounds.maxY - bounds.minY) * 0.7, bounds.maxY);
-            } else if (selectedType.includes('gold') || selectedType.includes('treasure')) {
-                // 黄金等中等价值物品在下方50%-90%的区域
-                y = Utils.randomBetween(bounds.minY + (bounds.maxY - bounds.minY) * 0.5, bounds.maxY * 0.9);
-            } else {
-                // 普通物品（石头、骨头等）分布在整个下半部分
+            let x, y;
+            let validPosition = false;
+            let attempts = 0;
+
+            // 尝试找到合适的位置，确保物品散开
+            while (!validPosition && attempts < maxAttempts) {
+                x = Utils.randomBetween(bounds.minX, bounds.maxX);
+
+                // 根据物品类型和价值决定生成深度
+                if (selectedType.includes('diamond')) {
+                    // 钻石在最深层 (80%-100%)
+                    y = Utils.randomBetween(
+                        bounds.minY + (bounds.maxY - bounds.minY) * 0.8,
+                        bounds.maxY
+                    );
+                } else if (selectedType.includes('gold_large') || selectedType.includes('treasure')) {
+                    // 大金块和宝箱在深层 (60%-90%)
+                    y = Utils.randomBetween(
+                        bounds.minY + (bounds.maxY - bounds.minY) * 0.6,
+                        bounds.minY + (bounds.maxY - bounds.minY) * 0.9
+                    );
+                } else if (selectedType.includes('gold_medium')) {
+                    // 中金块在中深层 (40%-80%)
+                    y = Utils.randomBetween(
+                        bounds.minY + (bounds.maxY - bounds.minY) * 0.4,
+                        bounds.minY + (bounds.maxY - bounds.minY) * 0.8
+                    );
+                } else if (selectedType.includes('gold_small')) {
+                    // 小金块在中层 (20%-70%)
+                    y = Utils.randomBetween(
+                        bounds.minY + (bounds.maxY - bounds.minY) * 0.2,
+                        bounds.minY + (bounds.maxY - bounds.minY) * 0.7
+                    );
+                } else {
+                    // 石头、骨头等普通物品分布在整个区域
+                    y = Utils.randomBetween(bounds.minY, bounds.maxY);
+                }
+
+                // 检查与已放置物品的距离
+                validPosition = true;
+                for (const pos of placedPositions) {
+                    const distance = Math.sqrt((x - pos.x) ** 2 + (y - pos.y) ** 2);
+                    if (distance < minDistance) {
+                        validPosition = false;
+                        break;
+                    }
+                }
+
+                attempts++;
+            }
+
+            // 如果找不到合适位置，使用随机位置
+            if (!validPosition) {
+                x = Utils.randomBetween(bounds.minX, bounds.maxX);
                 y = Utils.randomBetween(bounds.minY, bounds.maxY);
             }
 
             const item = this.createItem(x, y, selectedType);
-
             if (item) {
                 items.push(item);
+                placedPositions.push({ x, y });
             }
         }
 
