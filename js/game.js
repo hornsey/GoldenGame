@@ -9,6 +9,7 @@ class Game {
         this.timeRemaining = 60;
         this.targetScore = 1000;
         this.levelStartScore = 0; // 记录关卡开始时的分数，用于重试
+        this.lastEarnedMoney = 0; // 记录上一次获得的金币数
 
         // 游戏对象
         this.canvas = null;
@@ -415,6 +416,9 @@ class Game {
 
         // 记录本关开始时的分数，用于重试
         this.levelStartScore = this.score;
+
+        // 每关开始时重置上次获得的金币数为0
+        this.lastEarnedMoney = 0;
 
         // 重置玩家
         this.player.reset();

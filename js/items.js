@@ -46,11 +46,11 @@ class GameItem extends PhysicsObject {
         this.isStatic = true; // 标记为静态物体
     }
 
-    // 更新物品 - 埋藏物品保持静止，只有被挖出后才可移动
+    // 更新物品 - 严格控制物品移动条件
     update(deltaTime) {
-        // 埋藏物品保持完全静止
-        if (this.buried) {
-            // 强制保持初始位置
+        // 只有被钩子直接抓取的物品才能移动
+        if (!this.grabbed || this.buried) {
+            // 未被抓取或仍埋藏的物品保持完全静止
             this.x = this.initialX;
             this.y = this.initialY;
             this.vx = 0;
@@ -59,6 +59,14 @@ class GameItem extends PhysicsObject {
             // 确保静态状态
             this.isStatic = true;
             this.applyGravity = false;
+        } else {
+            // 只有被抓取且已挖出的物品才能移动
+            this.isStatic = false;
+            this.applyGravity = true;
+
+            // 减少被抓取物品的摆动
+            this.vx *= 0.95;
+            this.vy *= 0.95;
         }
 
         // 更新脉动效果（仅限特殊物品）
@@ -71,11 +79,6 @@ class GameItem extends PhysicsObject {
 
         // 特殊物品效果
         this.updateSpecialEffects(deltaTime);
-
-        // 如果被抓取且已挖出，减少物理计算
-        if (this.grabbed && !this.buried) {
-            this.vy *= 0.95; // 减少摆动
-        }
     }
 
     // 绘制物品

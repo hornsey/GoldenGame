@@ -567,6 +567,12 @@ class Hook extends PhysicsObject {
         // 处理抓取的物品
         if (this.grabbedItem) {
             this.processGrabbedItem();
+        } else {
+            // 空手返回时，获得上一次的金币数
+            if (window.game && window.game.lastEarnedMoney > 0) {
+                window.game.addMoney(window.game.lastEarnedMoney);
+                console.log(`💰 空手返回，获得上次金币: ${window.game.lastEarnedMoney}`);
+            }
         }
 
         // 重置钩子
@@ -586,7 +592,15 @@ class Hook extends PhysicsObject {
             // 添加分数和金币
             if (window.game) {
                 window.game.addScore(item.value);
-                window.game.addMoney(Math.floor(item.value * 0.1));
+
+                // 新的金币获得机制：当前抓手中矿物的金币价值
+                const earnedMoney = Math.floor(item.value * 0.1);
+                window.game.addMoney(earnedMoney);
+
+                // 记录这次获得的金币数，供下次空手时使用
+                window.game.lastEarnedMoney = earnedMoney;
+
+                console.log(`💰 获得金币: ${earnedMoney} (基于物品价值: ${item.value})`);
 
                 // 更新统计
                 window.game.updateStatistics(item);
