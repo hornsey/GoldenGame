@@ -13,12 +13,12 @@ class Player {
         this.hook = new Hook(x, y + 30, this);
         this.rope = new Rope(this, this.hook);
 
-        // 摆动参数 - 160度水平摆动（左右各80度）
+        // 摆动参数 - 简化版本，160度水平摆动（左右各80度）
         this.swingAngle = 0; // 中心位置为0度（垂直向下）
-        this.swingSpeed = 0.008; // 降低速度以适应更大范围
-        this.maxSwingAngle = Math.PI * 80 / 180; // 80度（左右各80度，总计160度）
+        this.swingSpeed = 0.02; // 摆动速度
+        this.maxSwingAngle = Math.PI * 80 / 180; // 精确80度（左右各80度，总计160度）
         this.swingDirection = 1; // 摆动方向
-        this.ropeLength = 80; // 绳索长度（保持固定）
+        this.ropeLength = 80; // 绳索长度（固定）
 
         // 升级属性
         this.hookPower = 1;
@@ -113,27 +113,38 @@ class Player {
 
     // 更新待机状态
     updateIdle(deltaTime) {
+        // 立即进入摆动状态，不做额外延迟
         this.state = 'swinging';
+        console.log('🎮 进入摆动状态');
     }
 
-    // 更新摆动状态 - 160度水平摆动
+    // 更新摆动状态 - 简化版本，基于debug.html的工作逻辑
     updateSwinging(deltaTime) {
-        // 水平钟摆式摆动，从左侧接近水平到右侧接近水平
+        // 简单直接的摆动逻辑
         this.swingAngle += this.swingSpeed * this.swingDirection;
 
-        // 检查摆动边界（左右各80度）
+        // 边界检查和反向
         if (this.swingAngle >= this.maxSwingAngle) {
             this.swingAngle = this.maxSwingAngle;
-            this.swingDirection = -1; // 向左摆动
+            this.swingDirection = -1;
         } else if (this.swingAngle <= -this.maxSwingAngle) {
             this.swingAngle = -this.maxSwingAngle;
-            this.swingDirection = 1; // 向右摆动
+            this.swingDirection = 1;
         }
 
-        // 更新钩子位置 - 保持固定绳索长度的水平摆动
-        // 使用sin和cos来计算水平和垂直位置
+        // 计算钩子位置
         const hookX = this.x + Math.sin(this.swingAngle) * this.ropeLength;
         const hookY = this.y + 30 + Math.cos(this.swingAngle) * this.ropeLength;
+
+        // 调试输出（减少频率）
+        if (!this.lastDebugTime || Date.now() - this.lastDebugTime > 1000) {
+            this.lastDebugTime = Date.now();
+            console.log('🎯 摆动:', {
+                '角度': (this.swingAngle * 180 / Math.PI).toFixed(1) + '°',
+                '方向': this.swingDirection > 0 ? '右' : '左',
+                '状态': this.state
+            });
+        }
 
         this.hook.setPosition(hookX, hookY);
         this.rope.updateEndpoints();
@@ -168,8 +179,63 @@ class Player {
                 this.scale = Utils.lerp(this.scale, 1, 0.1);
         }
 
-        // 微微的呼吸动画
-        this.rotation = Math.sin(Date.now() * 0.001) * 0.05;
+        // 微微的呼吸动画（优化后更平滑）
+        const time = Date.now() * 0.001;
+        this.rotation = Math.sin(time) * 0.03; // 减少摆动幅度
+
+        // 摆动性能监控（调试模式）
+        if (this.config?.gameSettings?.debug && this.state === 'swinging') {
+            this.debugSwingPerformance(deltaTime);
+        }
+    }
+
+    // 摆动性能调试监控
+    debugSwingPerformance(deltaTime) {
+        if (!this.swingDebugData) {
+            this.swingDebugData = {
+                frameCount: 0,
+                totalDelta: 0,
+                maxDelta: 0,
+                minDelta: Infinity,
+                angleHistory: [],
+                lastLogTime: Date.now()
+            };
+        }
+
+        const debug = this.swingDebugData;
+        debug.frameCount++;
+        debug.totalDelta += deltaTime;
+        debug.maxDelta = Math.max(debug.maxDelta, deltaTime);
+        debug.minDelta = Math.min(debug.minDelta, deltaTime);
+        debug.angleHistory.push(this.swingAngle);
+
+        // 保持最近100帧的数据
+        if (debug.angleHistory.length > 100) {
+            debug.angleHistory.shift();
+        }
+
+        // 每5秒输出一次调试信息
+        const now = Date.now();
+        if (now - debug.lastLogTime > 5000) {
+            const avgDelta = debug.totalDelta / debug.frameCount;
+            const avgFPS = 1000 / avgDelta;
+
+            console.log('🎯 摆动性能报告:', {
+                '平均FPS': avgFPS.toFixed(1),
+                '最大帧时': debug.maxDelta.toFixed(2) + 'ms',
+                '最小帧时': debug.minDelta.toFixed(2) + 'ms',
+                '当前角度': (this.swingAngle * 180 / Math.PI).toFixed(1) + '°',
+                '角度精度': this.swingAngleInt + '/' + this.swingPrecision,
+                '绳索长度': this.ropeLength
+            });
+
+            // 重置计数器
+            debug.frameCount = 0;
+            debug.totalDelta = 0;
+            debug.maxDelta = 0;
+            debug.minDelta = Infinity;
+            debug.lastLogTime = now;
+        }
     }
 
     // 发射钩子
@@ -208,6 +274,12 @@ class Player {
         // 添加到游戏的粒子系统中
         if (window.game && window.game.particleSystem) {
             window.game.particleSystem.addParticles(particles);
+        }
+
+        // 调试信息：显示发射角度
+        if (this.config?.gameSettings?.debug) {
+            console.log('🎯 发射! 角度:', (this.swingAngle * 180 / Math.PI).toFixed(1) + '°',
+                       '方向:', this.swingDirection > 0 ? '右' : '左');
         }
     }
 
@@ -299,11 +371,18 @@ class Player {
     // 重置玩家状态
     reset() {
         this.state = 'idle';
+        // 重置摆动状态
         this.swingAngle = 0;
         this.swingDirection = 1;
         this.direction = 1;
+
+        // 确保钩子回到正确位置
         this.hook.reset();
         this.rope.reset();
+
+        // 立即设置初始摆动位置
+        this.hook.setPosition(this.x, this.y + 30 + this.ropeLength);
+        console.log('🔄 玩家状态已重置，摆动功能重新启动');
     }
 }
 
@@ -342,17 +421,39 @@ class Hook extends PhysicsObject {
         this.maxWeight = power * 2; // 可抓取的最大重量
     }
 
+    // 设置钩子位置
+    setPosition(x, y) {
+        this.x = x;
+        this.y = y;
+    }
+
     // 发射钩子
     shoot(angle, speedMultiplier = 1) {
         if (this.state === 'idle') {
             this.state = 'extending';
 
-            // 设置发射方向和速度
+            // 优化后的发射方向和速度计算
             const speed = this.extendSpeed * speedMultiplier;
-            this.vx = Math.sin(angle) * speed;
-            this.vy = Math.cos(angle) * speed;
+
+            // 确保角度在有效范围内（-80度到+80度）
+            const clampedAngle = Utils.clamp(angle, -Math.PI * 80 / 180, Math.PI * 80 / 180);
+
+            this.vx = Math.sin(clampedAngle) * speed;
+            this.vy = Math.cos(clampedAngle) * speed;
 
             this.applyGravity = true;
+
+            // 调试信息
+            if (this.player.config?.gameSettings?.debug) {
+                console.log('🚀 钩子发射:', {
+                    '原始角度': (angle * 180 / Math.PI).toFixed(1) + '°',
+                    '限制后角度': (clampedAngle * 180 / Math.PI).toFixed(1) + '°',
+                    '速度倍数': speedMultiplier,
+                    '发射速度': speed,
+                    'vx': this.vx.toFixed(2),
+                    'vy': this.vy.toFixed(2)
+                });
+            }
         }
     }
 
@@ -708,15 +809,39 @@ class Rope {
         const endX = this.hook.x;
         const endY = this.hook.y;
 
+        // 严格的绳索长度约束 - 确保绳索总长度精确等于player.ropeLength
+        const currentLength = Math.sqrt(
+            (endX - startX) ** 2 + (endY - startY) ** 2
+        );
+
+        // 如果当前长度与预期不符，进行调整（仅在摆动状态下）
+        let adjustedEndX = endX;
+        let adjustedEndY = endY;
+
+        if (this.hook.state === 'idle' && this.player.state === 'swinging') {
+            const targetLength = this.player.ropeLength;
+            if (Math.abs(currentLength - targetLength) > 0.01) {
+                const ratio = targetLength / currentLength;
+                const deltaX = endX - startX;
+                const deltaY = endY - startY;
+                adjustedEndX = startX + deltaX * ratio;
+                adjustedEndY = startY + deltaY * ratio;
+
+                // 更新钩子位置以保持精确长度
+                this.hook.setPosition(adjustedEndX, adjustedEndY);
+            }
+        }
+
         // 计算每段的目标位置
         for (let i = 0; i < this.segments.length; i++) {
             const ratio = (i + 1) / this.segments.length;
-            this.segments[i].targetX = Utils.lerp(startX, endX, ratio);
-            this.segments[i].targetY = Utils.lerp(startY, endY, ratio);
+            this.segments[i].targetX = Utils.lerp(startX, adjustedEndX, ratio);
+            this.segments[i].targetY = Utils.lerp(startY, adjustedEndY, ratio);
 
-            // 平滑移动到目标位置
-            this.segments[i].x = Utils.lerp(this.segments[i].x, this.segments[i].targetX, 0.3);
-            this.segments[i].y = Utils.lerp(this.segments[i].y, this.segments[i].targetY, 0.3);
+            // 更平滑的移动到目标位置，提升视觉效果
+            const lerpSpeed = this.hook.state === 'idle' ? 0.4 : 0.2;
+            this.segments[i].x = Utils.lerp(this.segments[i].x, this.segments[i].targetX, lerpSpeed);
+            this.segments[i].y = Utils.lerp(this.segments[i].y, this.segments[i].targetY, lerpSpeed);
         }
     }
 

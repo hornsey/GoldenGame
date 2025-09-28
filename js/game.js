@@ -224,27 +224,29 @@ class Game {
 
     // 更新游戏
     update(deltaTime) {
-        if (this.isPaused || this.state !== 'playing') {
-            return;
+        // 更新游戏定时器（仅在游戏中）
+        if (this.state === 'playing' && !this.isPaused) {
+            this.updateTimer(deltaTime);
         }
 
-        // 更新游戏定时器
-        this.updateTimer(deltaTime);
-
-        // 更新游戏对象
-        this.updateGameObjects(deltaTime);
+        // 更新游戏对象（包括摆动，在任何状态下都要更新）
+        if (this.player) {
+            this.updateGameObjects(deltaTime);
+        }
 
         // 更新物理引擎
-        this.physics.update();
+        if (this.state === 'playing' && !this.isPaused) {
+            this.physics.update();
+        }
 
         // 更新粒子系统
         this.particleSystem.update(deltaTime);
 
-        // 检查游戏状态
-        this.checkGameConditions();
-
-        // 更新UI
-        this.updateUI();
+        // 检查游戏状态（仅在游戏中）
+        if (this.state === 'playing' && !this.isPaused) {
+            this.checkGameConditions();
+            this.updateUI();
+        }
     }
 
     // 更新游戏定时器

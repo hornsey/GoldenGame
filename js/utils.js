@@ -25,6 +25,74 @@ class Utils {
         return Math.floor(Math.random() * (max - min + 1)) + min;
     }
 
+    // 精确的角度计算工具
+    static normalizeAngle(angle) {
+        // 将角度标准化到 [-π, π] 范围
+        while (angle > Math.PI) angle -= 2 * Math.PI;
+        while (angle < -Math.PI) angle += 2 * Math.PI;
+        return angle;
+    }
+
+    static radiansToDegrees(radians) {
+        return radians * 180 / Math.PI;
+    }
+
+    static degreesToRadians(degrees) {
+        return degrees * Math.PI / 180;
+    }
+
+    // 高精度三角函数（缓存常用值）
+    static getTrignometricCache() {
+        if (!this._trigCache) {
+            this._trigCache = new Map();
+        }
+        return this._trigCache;
+    }
+
+    static fastSin(angle) {
+        // 对于摆动系统的常用角度，使用缓存提升性能
+        const cache = this.getTrignometricCache();
+        const key = Math.round(angle * 1000); // 精确到0.001弧度
+
+        if (cache.has(key)) {
+            return cache.get(key);
+        }
+
+        const result = Math.sin(angle);
+        cache.set(key, result);
+        return result;
+    }
+
+    static fastCos(angle) {
+        const cache = this.getTrignometricCache();
+        const key = Math.round(angle * 1000) + 1000000; // 偏移避免冲突
+
+        if (cache.has(key)) {
+            return cache.get(key);
+        }
+
+        const result = Math.cos(angle);
+        cache.set(key, result);
+        return result;
+    }
+
+    // 清理三角函数缓存（防止内存泄漏）
+    static clearTrignometricCache() {
+        if (this._trigCache) {
+            this._trigCache.clear();
+            console.log('🧽 三角函数缓存已清理');
+        }
+    }
+
+    // 获取缓存统计信息
+    static getTrignometricCacheStats() {
+        const cache = this.getTrignometricCache();
+        return {
+            size: cache.size,
+            memoryEstimate: cache.size * 16 + ' bytes' // 粗略估计
+        };
+    }
+
     // 颜色工具
     static hexToRgb(hex) {
         const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);

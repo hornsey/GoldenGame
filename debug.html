@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>摆动功能调试</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background: #000;
+            color: #fff;
+            font-family: Arial, sans-serif;
+        }
+        canvas {
+            border: 1px solid #fff;
+            background: #333;
+        }
+        .debug-info {
+            margin-top: 10px;
+            font-family: monospace;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <h1>摆动功能调试</h1>
+    <canvas id="debugCanvas" width="800" height="400"></canvas>
+    <div class="debug-info" id="debugInfo">
+        <div>角度: <span id="angle">0°</span></div>
+        <div>方向: <span id="direction">右</span></div>
+        <div>钩子位置: X=<span id="hookX">0</span>, Y=<span id="hookY">0</span></div>
+        <div>绳索长度: <span id="ropeLength">0</span></div>
+    </div>
+
+    <script>
+        // 简化的摆动测试
+        const canvas = document.getElementById('debugCanvas');
+        const ctx = canvas.getContext('2d');
+
+        class DebugSwing {
+            constructor() {
+                this.x = 400; // 玩家位置
+                this.y = 100;
+                this.swingAngle = 0;
+                this.swingSpeed = 0.02;
+                this.maxSwingAngle = Math.PI * 80 / 180;
+                this.swingDirection = 1;
+                this.ropeLength = 80;
+            }
+
+            update() {
+                // 更新摆动角度
+                this.swingAngle += this.swingSpeed * this.swingDirection;
+
+                // 边界检查
+                if (this.swingAngle >= this.maxSwingAngle) {
+                    this.swingAngle = this.maxSwingAngle;
+                    this.swingDirection = -1;
+                } else if (this.swingAngle <= -this.maxSwingAngle) {
+                    this.swingAngle = -this.maxSwingAngle;
+                    this.swingDirection = 1;
+                }
+
+                // 计算钩子位置
+                const hookX = this.x + Math.sin(this.swingAngle) * this.ropeLength;
+                const hookY = this.y + 30 + Math.cos(this.swingAngle) * this.ropeLength;
+
+                this.hookX = hookX;
+                this.hookY = hookY;
+
+                // 更新调试信息
+                this.updateDebugInfo();
+            }
+
+            updateDebugInfo() {
+                document.getElementById('angle').textContent = (this.swingAngle * 180 / Math.PI).toFixed(1) + '°';
+                document.getElementById('direction').textContent = this.swingDirection > 0 ? '右' : '左';
+                document.getElementById('hookX').textContent = this.hookX.toFixed(1);
+                document.getElementById('hookY').textContent = this.hookY.toFixed(1);
+
+                const actualLength = Math.sqrt(
+                    (this.hookX - this.x) ** 2 + (this.hookY - (this.y + 30)) ** 2
+                );
+                document.getElementById('ropeLength').textContent = actualLength.toFixed(2);
+            }
+
+            draw() {
+                // 清除画布
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                // 绘制玩家
+                ctx.fillStyle = '#DEB887';
+                ctx.fillRect(this.x - 8, this.y - 5, 16, 25);
+
+                // 绘制绳索
+                ctx.strokeStyle = '#8B4513';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(this.x, this.y + 30);
+                ctx.lineTo(this.hookX, this.hookY);
+                ctx.stroke();
+
+                // 绘制钩子
+                ctx.fillStyle = '#C0C0C0';
+                ctx.beginPath();
+                ctx.arc(this.hookX, this.hookY, 8, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 绘制摆动范围指示器
+                ctx.strokeStyle = '#FF0000';
+                ctx.lineWidth = 1;
+                ctx.setLineDash([5, 5]);
+
+                // 左边界
+                const leftX = this.x + Math.sin(-this.maxSwingAngle) * this.ropeLength;
+                const leftY = this.y + 30 + Math.cos(-this.maxSwingAngle) * this.ropeLength;
+                ctx.beginPath();
+                ctx.moveTo(this.x, this.y + 30);
+                ctx.lineTo(leftX, leftY);
+                ctx.stroke();
+
+                // 右边界
+                const rightX = this.x + Math.sin(this.maxSwingAngle) * this.ropeLength;
+                const rightY = this.y + 30 + Math.cos(this.maxSwingAngle) * this.ropeLength;
+                ctx.beginPath();
+                ctx.moveTo(this.x, this.y + 30);
+                ctx.lineTo(rightX, rightY);
+                ctx.stroke();
+
+                ctx.setLineDash([]);
+            }
+        }
+
+        const debugSwing = new DebugSwing();
+
+        function gameLoop() {
+            debugSwing.update();
+            debugSwing.draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        gameLoop();
+    </script>
+</body>
+</html>

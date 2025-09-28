@@ -7,7 +7,13 @@
       "mcp__playwright__browser_click",
       "Bash(start mining-game.html)",
       "Bash(dir:*)",
-      "Bash(start test-optimized.html)"
+      "Bash(start test-optimized.html)",
+      "Bash(start swing-optimization-test.html)",
+      "Bash(python:*)",
+      "Bash(timeout 3 curl -s http://localhost:8000)",
+      "Bash(tasklist:*)",
+      "Bash(findstr:*)",
+      "Bash(start http://localhost:8000/index.html)"
     ],
     "deny": [],
     "ask": []

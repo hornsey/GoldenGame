@@ -24,13 +24,19 @@
             game = new Game();
             window.game = game; // 暴露到全局用于调试
 
-            console.log('游戏初始化成功');
+            // 初始化游戏
+            await game.initialize();
+
+            console.log('🎮 游戏初始化成功');
 
         } catch (error) {
             console.error('游戏初始化失败:', error);
             showInitializationError(error);
         }
     }
+
+    // 暴露到全局，供index.html调用
+    window.initializeGame = initializeGame;
 
     // 检查浏览器兼容性
     function checkBrowserCompatibility() {

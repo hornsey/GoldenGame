@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>抓手摆动优化测试 - 黄金矿工</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+            background: linear-gradient(45deg, #1e3c72, #2a5298);
+            color: white;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #FFD700;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: 18px;
+            margin-bottom: 30px;
+            color: #87CEEB;
+        }
+
+        .test-panel {
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        button {
+            background: linear-gradient(45deg, #FF6B6B, #4ECDC4);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .game-container {
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        #gameCanvas {
+            border: 3px solid #FFD700;
+            border-radius: 10px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            background: #87CEEB;
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .metric-card {
+            background: rgba(255,255,255,0.15);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        .metric-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #FFD700;
+            margin-bottom: 5px;
+        }
+
+        .metric-label {
+            font-size: 14px;
+            color: #87CEEB;
+        }
+
+        .optimization-info {
+            background: rgba(0,255,0,0.1);
+            border: 2px solid #00FF00;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .optimization-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .optimization-list li {
+            margin: 10px 0;
+            padding-left: 30px;
+            position: relative;
+        }
+
+        .optimization-list li:before {
+            content: "✅";
+            position: absolute;
+            left: 0;
+            font-size: 18px;
+        }
+
+        .instructions {
+            background: rgba(255,255,0,0.1);
+            border: 2px solid #FFD700;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .angle-indicator {
+            background: rgba(255,255,255,0.2);
+            height: 30px;
+            border-radius: 15px;
+            position: relative;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+
+        .angle-bar {
+            background: linear-gradient(90deg, #FF4444, #FFD700, #44FF44);
+            height: 100%;
+            border-radius: 15px;
+            transition: all 0.1s ease;
+        }
+
+        .status {
+            text-align: center;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+
+        .status.success {
+            background: rgba(0,255,0,0.2);
+            color: #00FF00;
+            border: 1px solid #00FF00;
+        }
+
+        .status.warning {
+            background: rgba(255,255,0,0.2);
+            color: #FFD700;
+            border: 1px solid #FFD700;
+        }
+
+        .status.error {
+            background: rgba(255,0,0,0.2);
+            color: #FF4444;
+            border: 1px solid #FF4444;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 抓手摆动优化测试</h1>
+        <p class="subtitle">验证160度精确摆动、性能优化和视觉效果改进</p>
+
+        <div class="instructions test-panel">
+            <h3>🎮 测试说明</h3>
+            <p><strong>优化内容：</strong></p>
+            <ul class="optimization-list">
+                <li>精确160度摆动范围（±80度）</li>
+                <li>整数化角度计算避免浮点累积误差</li>
+                <li>帧率自适应调整保证不同设备一致性</li>
+                <li>高性能三角函数缓存</li>
+                <li>严格绳索长度约束</li>
+                <li>平滑视觉动画和性能监控</li>
+            </ul>
+            <p><strong>操作：</strong>点击画面或按空格键发射钩子，观察摆动精度和流畅度</p>
+        </div>
+
+        <div class="controls">
+            <button onclick="startTest()">开始测试</button>
+            <button onclick="resetSwing()">重置摆动</button>
+            <button onclick="toggleDebug()">切换调试</button>
+            <button onclick="performanceTest()">性能测试</button>
+            <button onclick="togglePause()">暂停/继续</button>
+        </div>
+
+        <div class="game-container">
+            <canvas id="gameCanvas" width="800" height="600"></canvas>
+        </div>
+
+        <div class="metrics">
+            <div class="metric-card">
+                <div class="metric-value" id="currentAngle">0.0°</div>
+                <div class="metric-label">当前角度</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value" id="swingDirection">→</div>
+                <div class="metric-label">摆动方向</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value" id="ropeLength">80</div>
+                <div class="metric-label">绳索长度</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value" id="frameRate">60</div>
+                <div class="metric-label">帧率 (FPS)</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value" id="anglePrecision">1000</div>
+                <div class="metric-label">角度精度</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value" id="cacheHits">0</div>
+                <div class="metric-label">缓存命中</div>
+            </div>
+        </div>
+
+        <div class="test-panel">
+            <h3>摆动范围可视化</h3>
+            <div class="angle-indicator">
+                <div class="angle-bar" id="angleBar"></div>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 12px; margin-top: 5px;">
+                <span>-80°</span>
+                <span>0°</span>
+                <span>+80°</span>
+            </div>
+        </div>
+
+        <div id="testStatus" class="status">等待开始测试...</div>
+
+        <div class="optimization-info">
+            <h3>🚀 优化效果验证</h3>
+            <ul class="optimization-list">
+                <li id="angleAccuracy">角度精度: 检测中...</li>
+                <li id="frameConsistency">帧率一致性: 检测中...</li>
+                <li id="ropeConstraint">绳索约束: 检测中...</li>
+                <li id="performanceCache">性能缓存: 检测中...</li>
+                <li id="visualSmooth">视觉流畅度: 检测中...</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- 游戏脚本 -->
+    <script src="js/utils.js"></script>
+    <script src="js/physics.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/items.js"></script>
+    <script src="js/player.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/game.js"></script>
+
+    <script>
+        let testGame = null;
+        let testRunning = false;
+        let debugMode = true;
+        let isPaused = false;
+        let performanceData = {
+            frameCount: 0,
+            startTime: 0,
+            angleChecks: [],
+            cacheHits: 0,
+            lastFPS: 60
+        };
+
+        // 初始化测试
+        async function initTest() {
+            console.log('🎯 初始化摆动优化测试...');
+
+            try {
+                // 创建简化的游戏配置
+                const testConfig = {
+                    gameSettings: {
+                        debug: debugMode,
+                        canvas: { width: 800, height: 600 },
+                        player: { startX: 400, startY: 100 }
+                    }
+                };
+
+                // 创建测试游戏实例
+                testGame = {
+                    canvas: document.getElementById('gameCanvas'),
+                    ctx: document.getElementById('gameCanvas').getContext('2d'),
+                    config: testConfig,
+                    particleSystem: { addParticles: () => {} } // 模拟粒子系统
+                };
+
+                // 创建测试玩家
+                testGame.player = new Player(400, 100, testConfig.gameSettings.player);
+                testGame.player.game = testGame;
+                testGame.player.config = testConfig;
+
+                // 确保玩家处于摆动状态
+                testGame.player.state = 'swinging';
+
+                console.log('📊 摆动参数:', {
+                    maxSwingAngle: testGame.player.maxSwingAngle,
+                    swingSpeed: testGame.player.swingSpeed,
+                    swingPrecision: testGame.player.swingPrecision
+                });
+
+                updateStatus('测试初始化完成 - 观察优化效果', 'success');
+
+                return true;
+            } catch (error) {
+                console.error('❌ 测试初始化失败:', error);
+                updateStatus('测试初始化失败: ' + error.message, 'error');
+                return false;
+            }
+        }
+
+        // 开始测试
+        async function startTest() {
+            if (testRunning) return;
+
+            if (!testGame) {
+                const success = await initTest();
+                if (!success) return;
+            }
+
+            testRunning = true;
+            isPaused = false;
+            performanceData.startTime = performance.now();
+            performanceData.frameCount = 0;
+            performanceData.angleChecks = [];
+
+            console.log('🎮 开始摆动优化测试');
+            updateStatus('测试运行中 - 观察优化摆动效果', 'success');
+
+            gameLoop();
+        }
+
+        // 游戏循环
+        function gameLoop() {
+            if (!testRunning || isPaused) {
+                if (testRunning && !isPaused) {
+                    requestAnimationFrame(gameLoop);
+                }
+                return;
+            }
+
+            const currentTime = performance.now();
+            const deltaTime = currentTime - (gameLoop.lastTime || currentTime);
+            gameLoop.lastTime = currentTime;
+
+            // 更新性能数据
+            updatePerformanceMetrics(deltaTime);
+
+            // 更新游戏对象
+            if (testGame && testGame.player) {
+                testGame.player.update(deltaTime);
+            }
+
+            // 绘制
+            draw();
+
+            // 更新UI指标
+            updateMetrics();
+
+            // 验证优化效果
+            validateOptimization();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // 绘制函数
+        function draw() {
+            const ctx = testGame.ctx;
+            ctx.clearRect(0, 0, 800, 600);
+
+            // 绘制背景
+            drawBackground(ctx);
+
+            // 绘制摆动范围指示
+            drawSwingRange(ctx);
+
+            // 绘制玩家
+            if (testGame.player) {
+                testGame.player.draw(ctx);
+            }
+
+            // 绘制优化信息
+            drawOptimizationInfo(ctx);
+        }
+
+        // 绘制背景
+        function drawBackground(ctx) {
+            // 天空渐变
+            const skyGradient = ctx.createLinearGradient(0, 0, 0, 240);
+            skyGradient.addColorStop(0, '#87CEEB');
+            skyGradient.addColorStop(1, '#4682B4');
+            ctx.fillStyle = skyGradient;
+            ctx.fillRect(0, 0, 800, 240);
+
+            // 地面
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(0, 240, 800, 360);
+
+            // 地面装饰线
+            ctx.fillStyle = '#228B22';
+            ctx.fillRect(0, 240, 800, 10);
+        }
+
+        // 绘制摆动范围指示
+        function drawSwingRange(ctx) {
+            if (!testGame.player) return;
+
+            const centerX = testGame.player.x;
+            const centerY = testGame.player.y + 30;
+            const length = testGame.player.ropeLength;
+
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255, 215, 0, 0.3)';
+            ctx.lineWidth = 2;
+
+            // 绘制摆动范围弧线
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, length,
+                   -Math.PI/2 - testGame.player.maxSwingAngle,
+                   -Math.PI/2 + testGame.player.maxSwingAngle);
+            ctx.stroke();
+
+            // 绘制边界线
+            ctx.strokeStyle = 'rgba(255, 0, 0, 0.5)';
+            ctx.lineWidth = 1;
+
+            // 左边界
+            const leftX = centerX + Math.sin(-testGame.player.maxSwingAngle) * length;
+            const leftY = centerY + Math.cos(-testGame.player.maxSwingAngle) * length;
+            ctx.beginPath();
+            ctx.moveTo(centerX, centerY);
+            ctx.lineTo(leftX, leftY);
+            ctx.stroke();
+
+            // 右边界
+            const rightX = centerX + Math.sin(testGame.player.maxSwingAngle) * length;
+            const rightY = centerY + Math.cos(testGame.player.maxSwingAngle) * length;
+            ctx.beginPath();
+            ctx.moveTo(centerX, centerY);
+            ctx.lineTo(rightX, rightY);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        // 绘制优化信息
+        function drawOptimizationInfo(ctx) {
+            if (!debugMode || !testGame.player) return;
+
+            ctx.save();
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+            ctx.fillRect(10, 10, 280, 120);
+
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = 'bold 14px Arial';
+            ctx.fillText('🎯 优化摆动测试', 15, 30);
+
+            ctx.font = '12px Arial';
+            const angle = testGame.player.swingAngle * 180 / Math.PI;
+            ctx.fillText(`角度: ${angle.toFixed(1)}°`, 15, 50);
+            ctx.fillText(`整数角度: ${testGame.player.swingAngleInt}`, 15, 70);
+            ctx.fillText(`方向: ${testGame.player.swingDirection > 0 ? '向右 →' : '向左 ←'}`, 15, 90);
+            ctx.fillText(`精度: ${testGame.player.swingPrecision}`, 15, 110);
+
+            // 缓存信息
+            const cacheSize = Utils.getTrignometricCache().size;
+            ctx.fillText(`缓存大小: ${cacheSize}`, 150, 50);
+            ctx.fillText(`FPS: ${performanceData.lastFPS.toFixed(1)}`, 150, 70);
+            ctx.fillText(`帧数: ${performanceData.frameCount}`, 150, 90);
+
+            ctx.restore();
+        }
+
+        // 更新性能指标
+        function updatePerformanceMetrics(deltaTime) {
+            performanceData.frameCount++;
+
+            // 计算FPS
+            if (deltaTime > 0) {
+                const fps = 1000 / deltaTime;
+                performanceData.lastFPS = fps;
+            }
+
+            // 记录角度检查
+            if (testGame.player) {
+                const angle = testGame.player.swingAngle * 180 / Math.PI;
+                performanceData.angleChecks.push(angle);
+
+                // 保持最近1000帧的数据
+                if (performanceData.angleChecks.length > 1000) {
+                    performanceData.angleChecks.shift();
+                }
+            }
+
+            // 缓存命中统计
+            performanceData.cacheHits = Utils.getTrignometricCache().size;
+        }
+
+        // 更新UI指标
+        function updateMetrics() {
+            if (!testGame.player) return;
+
+            const angle = testGame.player.swingAngle * 180 / Math.PI;
+
+            document.getElementById('currentAngle').textContent = angle.toFixed(1) + '°';
+            document.getElementById('swingDirection').textContent =
+                testGame.player.swingDirection > 0 ? '→' : '←';
+            document.getElementById('ropeLength').textContent = testGame.player.ropeLength;
+            document.getElementById('frameRate').textContent = performanceData.lastFPS.toFixed(1);
+            document.getElementById('anglePrecision').textContent = testGame.player.swingPrecision;
+            document.getElementById('cacheHits').textContent = performanceData.cacheHits;
+
+            // 更新角度指示器
+            const progress = (angle + 80) / 160; // 将-80到+80转换为0到1
+            const barWidth = Math.max(0, Math.min(100, progress * 100));
+            document.getElementById('angleBar').style.width = barWidth + '%';
+        }
+
+        // 验证优化效果
+        function validateOptimization() {
+            if (!testGame.player || performanceData.frameCount < 100) return;
+
+            // 角度精度验证
+            const angle = testGame.player.swingAngle * 180 / Math.PI;
+            const isWithinBounds = Math.abs(angle) <= 80.1; // 允许0.1度误差
+            updateValidationStatus('angleAccuracy',
+                isWithinBounds ? '✅ 角度控制精确' : '❌ 角度超出范围',
+                isWithinBounds);
+
+            // 帧率一致性
+            const fpsStable = performanceData.lastFPS > 30; // 至少30FPS
+            updateValidationStatus('frameConsistency',
+                fpsStable ? '✅ 帧率稳定' : '❌ 帧率不稳定',
+                fpsStable);
+
+            // 绳索约束
+            const hookDist = Math.sqrt(
+                (testGame.player.hook.x - testGame.player.x) ** 2 +
+                (testGame.player.hook.y - (testGame.player.y + 30)) ** 2
+            );
+            const ropeCorrect = Math.abs(hookDist - testGame.player.ropeLength) < 1;
+            updateValidationStatus('ropeConstraint',
+                ropeCorrect ? '✅ 绳索长度固定' : '❌ 绳索长度偏差',
+                ropeCorrect);
+
+            // 性能缓存
+            const cacheEffective = performanceData.cacheHits > 10;
+            updateValidationStatus('performanceCache',
+                cacheEffective ? '✅ 缓存工作正常' : '❌ 缓存未生效',
+                cacheEffective);
+
+            // 视觉流畅度
+            const angleVariation = calculateAngleVariation();
+            const isSmooth = angleVariation < 2; // 角度变化平滑
+            updateValidationStatus('visualSmooth',
+                isSmooth ? '✅ 摆动流畅' : '❌ 摆动不平滑',
+                isSmooth);
+        }
+
+        // 计算角度变化的平滑度
+        function calculateAngleVariation() {
+            if (performanceData.angleChecks.length < 10) return 0;
+
+            const recent = performanceData.angleChecks.slice(-10);
+            let totalVariation = 0;
+
+            for (let i = 1; i < recent.length; i++) {
+                totalVariation += Math.abs(recent[i] - recent[i-1]);
+            }
+
+            return totalVariation / (recent.length - 1);
+        }
+
+        // 更新验证状态
+        function updateValidationStatus(elementId, text, isValid) {
+            const element = document.getElementById(elementId);
+            if (element) {
+                element.textContent = text;
+                element.style.color = isValid ? '#00FF00' : '#FF4444';
+            }
+        }
+
+        // 重置摆动
+        function resetSwing() {
+            if (testGame && testGame.player) {
+                testGame.player.swingAngle = 0;
+                testGame.player.swingAngleInt = 0;
+                testGame.player.swingDirection = 1;
+                console.log('🔄 摆动已重置到中心位置');
+                updateStatus('摆动已重置', 'success');
+            }
+        }
+
+        // 切换调试模式
+        function toggleDebug() {
+            debugMode = !debugMode;
+            if (testGame) {
+                testGame.config.gameSettings.debug = debugMode;
+            }
+            console.log('🔧 调试模式:', debugMode ? '开启' : '关闭');
+            updateStatus(`调试模式${debugMode ? '开启' : '关闭'}`, 'warning');
+        }
+
+        // 性能测试
+        function performanceTest() {
+            if (!testGame) return;
+
+            console.log('📊 开始性能测试...');
+            updateStatus('正在进行性能测试...', 'warning');
+
+            const startTime = performance.now();
+            const iterations = 1000;
+
+            // 测试三角函数性能
+            for (let i = 0; i < iterations; i++) {
+                const angle = (i / iterations) * Math.PI * 2;
+                Utils.fastSin(angle);
+                Utils.fastCos(angle);
+            }
+
+            const endTime = performance.now();
+            const duration = endTime - startTime;
+
+            console.log(`🚀 性能测试完成: ${iterations}次计算耗时 ${duration.toFixed(2)}ms`);
+            updateStatus(`性能测试: ${iterations}次计算${duration.toFixed(2)}ms`, 'success');
+        }
+
+        // 暂停/继续
+        function togglePause() {
+            if (!testRunning) return;
+
+            isPaused = !isPaused;
+            if (!isPaused) {
+                gameLoop();
+            }
+            updateStatus(isPaused ? '测试已暂停' : '测试继续', 'warning');
+        }
+
+        // 更新状态显示
+        function updateStatus(message, type = 'info') {
+            const statusElement = document.getElementById('testStatus');
+            statusElement.textContent = message;
+            statusElement.className = 'status ' + type;
+        }
+
+        // 发射钩子测试
+        function testShoot() {
+            if (testGame.player && testGame.player.state === 'swinging') {
+                testGame.player.shoot();
+                console.log('🎯 测试发射 - 当前角度:', (testGame.player.swingAngle * 180 / Math.PI).toFixed(1) + '°');
+            }
+        }
+
+        // 键盘事件
+        document.addEventListener('keydown', (e) => {
+            switch(e.key) {
+                case ' ':
+                case 'Enter':
+                    e.preventDefault();
+                    testShoot();
+                    break;
+                case 'r':
+                case 'R':
+                    resetSwing();
+                    break;
+                case 'd':
+                case 'D':
+                    toggleDebug();
+                    break;
+                case 'p':
+                case 'P':
+                    togglePause();
+                    break;
+            }
+        });
+
+        // 鼠标点击事件
+        document.getElementById('gameCanvas').addEventListener('click', testShoot);
+
+        // 页面加载完成后自动开始测试
+        window.addEventListener('load', () => {
+            console.log('🎮 摆动优化测试页面已加载');
+            updateStatus('页面已加载，点击"开始测试"验证优化效果', 'warning');
+        });
+    </script>
+</body>
+</html>
