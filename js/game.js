@@ -289,6 +289,7 @@ class Game {
         const progress = Math.min(this.score / this.targetScore, 1);
 
         this.uiManager.updateHUD({
+            level: this.currentLevel,
             score: this.score,
             money: this.money,
             target: this.targetScore,
@@ -397,10 +398,19 @@ class Game {
             return;
         }
 
-        // 设置关卡参数
+        // 设置关卡参数 - 修复时间重置问题
         this.targetScore = levelConfig.target;
-        this.timeRemaining = levelConfig.timeLimit;
-        this.score = 0;
+        this.timeRemaining = 60; // 固定60秒，不使用配置中的时间
+
+        // 分数传递逻辑：
+        // - 第一关：重置分数为0
+        // - 其他关卡：保持当前分数作为起始分数
+        if (levelId === 1) {
+            this.score = 0; // 第一关重置分数
+            console.log(`🎮 开始第一关，分数重置为0`);
+        } else {
+            console.log(`🎮 开始关卡 ${levelId}，保持当前分数: ${this.score}`);
+        }
 
         // 重置玩家
         this.player.reset();
@@ -418,6 +428,7 @@ class Game {
 
         // 显示关卡开始消息
         this.showMessage(`关卡 ${levelId}: ${levelConfig.name}`);
+        console.log(`🎮 关卡 ${levelId} 开始，时间: 60秒，起始分数: ${this.score}`);
     }
 
     // 生成关卡物品
@@ -534,6 +545,7 @@ class Game {
         const finalScore = Utils.$('#finalScore');
         const earnedMoney = Utils.$('#earnedMoney');
         const completionTime = Utils.$('#completionTime');
+        const nextLevelBtn = Utils.$('#nextLevelBtn');
 
         if (resultTitle) {
             resultTitle.textContent = success ? '关卡完成!' : '关卡失败!';
@@ -548,8 +560,20 @@ class Game {
         }
 
         if (completionTime) {
-            const usedTime = this.config.getLevelConfig(this.currentLevel).timeLimit - this.timeRemaining;
+            const usedTime = 60 - this.timeRemaining; // 使用固定的60秒
             completionTime.textContent = Utils.formatTime(usedTime);
+        }
+
+        // 控制下一关按钮显示：只有成功完成关卡才显示下一关按钮
+        if (nextLevelBtn) {
+            if (success) {
+                nextLevelBtn.style.display = 'inline-block';
+                nextLevelBtn.textContent = '下一关';
+                console.log('🎯 关卡成功，显示下一关按钮');
+            } else {
+                nextLevelBtn.style.display = 'none';
+                console.log('❌ 关卡失败，隐藏下一关按钮');
+            }
         }
 
         // 显示结果界面
@@ -562,6 +586,8 @@ class Game {
         const nextLevelConfig = this.config.getLevelConfig(nextLevelId);
 
         if (nextLevelConfig) {
+            // 进入下一关时，当前分数作为下一关的起始分数
+            console.log(`🎯 进入关卡 ${nextLevelId}，当前分数 ${this.score} 将作为起始分数`);
             this.startLevel(nextLevelId);
         } else {
             // 游戏完成
@@ -572,7 +598,9 @@ class Game {
 
     // 重试关卡
     retryLevel() {
+        // 重试时重置时间，但保持分数规则
         this.startLevel(this.currentLevel);
+        console.log(`🔄 重试关卡 ${this.currentLevel}，时间重置为60秒`);
     }
 
     // 返回主菜单
@@ -620,7 +648,9 @@ class Game {
 
     // 重新开始
     restart() {
+        // 重新开始时重置时间
         this.startLevel(this.currentLevel);
+        console.log(`🔄 重新开始关卡 ${this.currentLevel}，时间重置为60秒`);
     }
 
     // 设置游戏状态

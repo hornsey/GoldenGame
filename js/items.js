@@ -9,6 +9,11 @@ class GameItem extends PhysicsObject {
         this.grabbed = false;
         this.beingDragged = false;
 
+        // 地下埋藏状态
+        this.buried = true; // 默认所有物品都埋藏在地下
+        this.initialX = x;  // 记录初始位置
+        this.initialY = y;
+
         // 视觉属性
         this.color = config.color;
         this.strokeColor = config.strokeColor;
@@ -30,19 +35,34 @@ class GameItem extends PhysicsObject {
         // 碰撞处理
         this.onCollision = this.handleCollision.bind(this);
 
-        // 设置物理属性
-        this.applyGravity = config.applyGravity !== false;
+        // 物理属性 - 埋藏物品不受重力影响
+        this.applyGravity = false; // 地下物品不受重力
         this.restitution = config.restitution || 0.6;
         this.friction = config.friction || 0.95;
+
+        // 固定位置 - 埋藏物品不移动
+        this.vx = 0;
+        this.vy = 0;
+        this.isStatic = true; // 标记为静态物体
     }
 
-    // 更新物品
+    // 更新物品 - 埋藏物品保持静止，只有被挖出后才可移动
     update(deltaTime) {
-        // 更新旋转
-        this.rotation += this.rotationSpeed * deltaTime;
+        // 埋藏物品保持完全静止
+        if (this.buried) {
+            // 强制保持初始位置
+            this.x = this.initialX;
+            this.y = this.initialY;
+            this.vx = 0;
+            this.vy = 0;
 
-        // 更新脉动效果
-        if (this.pulseSpeed > 0) {
+            // 确保静态状态
+            this.isStatic = true;
+            this.applyGravity = false;
+        }
+
+        // 更新脉动效果（仅限特殊物品）
+        if (this.pulseSpeed > 0 && (this.type === 'diamond' || this.type === 'treasure_chest')) {
             this.scale = 1 + Math.sin(Date.now() * this.pulseSpeed * 0.001) * this.pulseAmount;
         }
 
@@ -52,8 +72,8 @@ class GameItem extends PhysicsObject {
         // 特殊物品效果
         this.updateSpecialEffects(deltaTime);
 
-        // 如果被抓取，减少物理计算
-        if (this.grabbed) {
+        // 如果被抓取且已挖出，减少物理计算
+        if (this.grabbed && !this.buried) {
             this.vy *= 0.95; // 减少摆动
         }
     }
@@ -154,15 +174,53 @@ class GameItem extends PhysicsObject {
         ctx.fill();
     }
 
-    // 绘制黄金
+    // 绘制黄金 - 支持随机形状
     drawGold(ctx) {
-        // 不规则黄金块形状
+        const variation = this.config.shapeVariation || {};
+        const irregularity = variation.irregularity || 0;
+        const aspectRatio = variation.aspectRatio || 1;
+        const roughness = variation.roughness || 0;
+        const seed = variation.shapeSeed || 0;
+
+        // 使用种子生成一致的随机形状
+        const seededRandom = (index) => {
+            const x = Math.sin(seed * 12.9898 + index * 78.233) * 43758.5453;
+            return x - Math.floor(x);
+        };
+
         ctx.beginPath();
-        ctx.moveTo(-this.radius * 0.8, -this.radius * 0.6);
-        ctx.lineTo(this.radius * 0.7, -this.radius * 0.8);
-        ctx.lineTo(this.radius * 0.9, this.radius * 0.5);
-        ctx.lineTo(-this.radius * 0.5, this.radius * 0.8);
-        ctx.lineTo(-this.radius * 0.9, this.radius * 0.3);
+
+        // 基本形状点，加入随机变化
+        const points = [
+            { x: -this.radius * 0.8, y: -this.radius * 0.6 },
+            { x: this.radius * 0.7, y: -this.radius * 0.8 },
+            { x: this.radius * 0.9, y: this.radius * 0.5 },
+            { x: -this.radius * 0.5, y: this.radius * 0.8 },
+            { x: -this.radius * 0.9, y: this.radius * 0.3 }
+        ];
+
+        // 应用随机变化
+        points.forEach((point, index) => {
+            // 形状不规则化
+            const randomX = (seededRandom(index * 2) - 0.5) * irregularity * this.radius * 0.3;
+            const randomY = (seededRandom(index * 2 + 1) - 0.5) * irregularity * this.radius * 0.3;
+
+            point.x += randomX;
+            point.y = point.y * aspectRatio + randomY;
+
+            // 边缘粗糙化
+            const roughX = (seededRandom(index * 3) - 0.5) * roughness * this.radius * 0.2;
+            const roughY = (seededRandom(index * 3 + 1) - 0.5) * roughness * this.radius * 0.2;
+
+            point.x += roughX;
+            point.y += roughY;
+        });
+
+        // 绘制形状
+        ctx.moveTo(points[0].x, points[0].y);
+        for (let i = 1; i < points.length; i++) {
+            ctx.lineTo(points[i].x, points[i].y);
+        }
         ctx.closePath();
     }
 
@@ -188,16 +246,42 @@ class GameItem extends PhysicsObject {
         ctx.closePath();
     }
 
-    // 绘制石头
+    // 绘制石头 - 更自然的不规则形状
     drawStone(ctx) {
-        // 不规则石头形状
-        const sides = 8;
+        const variation = this.config.shapeVariation || {};
+        const irregularity = variation.irregularity || 0;
+        const aspectRatio = variation.aspectRatio || 1;
+        const roughness = variation.roughness || 0;
+        const seed = variation.shapeSeed || 0;
+
+        // 使用种子生成一致的随机形状
+        const seededRandom = (index) => {
+            const x = Math.sin(seed * 12.9898 + index * 78.233) * 43758.5453;
+            return x - Math.floor(x);
+        };
+
+        // 不规则石头形状，边数也随机化
+        const sides = 6 + Math.floor(seededRandom(0) * 4); // 6-9边
         ctx.beginPath();
+
         for (let i = 0; i < sides; i++) {
             const angle = (i * Math.PI * 2) / sides;
-            const radius = this.radius * (0.7 + Math.random() * 0.3);
-            const x = Math.cos(angle) * radius;
-            const y = Math.sin(angle) * radius;
+
+            // 基础半径加上随机变化
+            let radius = this.radius * (0.6 + seededRandom(i + 10) * 0.4);
+
+            // 应用不规则度
+            radius *= (1 + (seededRandom(i + 20) - 0.5) * irregularity * 0.5);
+
+            // 应用粗糙度
+            radius += (seededRandom(i + 30) - 0.5) * roughness * this.radius * 0.3;
+
+            let x = Math.cos(angle) * radius;
+            let y = Math.sin(angle) * radius * aspectRatio;
+
+            // 额外的边缘变化
+            x += (seededRandom(i + 40) - 0.5) * roughness * this.radius * 0.2;
+            y += (seededRandom(i + 50) - 0.5) * roughness * this.radius * 0.2;
 
             if (i === 0) {
                 ctx.moveTo(x, y);
@@ -360,11 +444,17 @@ class GameItem extends PhysicsObject {
         }
     }
 
-    // 被抓取时的处理
+    // 被抓取时的处理 - 从埋藏状态改为可移动
     onGrabbed() {
         this.grabbed = true;
         this.beingDragged = true;
-        this.applyGravity = false;
+
+        // 从埋藏状态中挖出
+        this.buried = false;
+        this.isStatic = false;
+
+        // 现在可以受重力影响（被挖出后）
+        this.applyGravity = true;
 
         // 触发抓取效果
         this.createGrabEffect();
@@ -373,20 +463,39 @@ class GameItem extends PhysicsObject {
         if (window.audioManager) {
             window.audioManager.playSound('grab');
         }
+
+        console.log(`🏗️ ${this.config.name} 被挖出! 位置: (${this.x.toFixed(1)}, ${this.y.toFixed(1)})`);
     }
 
-    // 创建抓取效果
+    // 创建抓取效果 - 挖掘效果
     createGrabEffect() {
-        for (let i = 0; i < 10; i++) {
-            const angle = (i / 10) * Math.PI * 2;
-            const speed = 3;
+        // 土块飞溅效果（模拟挖掘）
+        for (let i = 0; i < 15; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = Utils.randomBetween(2, 6);
+            const particle = Utils.createParticle(
+                this.x + (Math.random() - 0.5) * this.radius * 2,
+                this.y + (Math.random() - 0.5) * this.radius * 2,
+                Math.cos(angle) * speed,
+                Math.sin(angle) * speed - Utils.randomBetween(1, 3), // 向上飞溅
+                40,
+                Utils.randomChoice(['#8B4513', '#A0522D', '#654321', '#DEB887']), // 土的颜色
+                Utils.randomBetween(2, 4)
+            );
+            this.particles.push(particle);
+        }
+
+        // 物品本身的闪光效果
+        for (let i = 0; i < 8; i++) {
+            const angle = (i / 8) * Math.PI * 2;
+            const speed = 2;
             const particle = Utils.createParticle(
                 this.x, this.y,
                 Math.cos(angle) * speed,
                 Math.sin(angle) * speed,
-                20,
+                25,
                 this.color,
-                3
+                2
             );
             this.particles.push(particle);
         }
@@ -438,8 +547,10 @@ class ItemFactory {
                 value: 50,
                 color: '#FFD700',
                 strokeColor: '#B8860B',
-                rotationSpeed: 0.01,
-                glowing: false
+                rotationSpeed: 0, // 移除转动
+                glowing: false,
+                applyGravity: false, // 埋藏时不受重力
+                buried: true
             },
             gold_medium: {
                 name: '中金块',
@@ -449,8 +560,10 @@ class ItemFactory {
                 value: 150,
                 color: '#FFD700',
                 strokeColor: '#B8860B',
-                rotationSpeed: 0.005,
-                glowing: true
+                rotationSpeed: 0, // 移除转动
+                glowing: true,
+                applyGravity: false, // 埋藏时不受重力
+                buried: true
             },
             gold_large: {
                 name: '大金块',
@@ -460,10 +573,12 @@ class ItemFactory {
                 value: 300,
                 color: '#FFD700',
                 strokeColor: '#B8860B',
-                rotationSpeed: 0.002,
+                rotationSpeed: 0, // 移除转动
                 glowing: true,
                 pulseSpeed: 0.003,
-                pulseAmount: 0.1
+                pulseAmount: 0.1,
+                applyGravity: false, // 埋藏时不受重力
+                buried: true
             },
             diamond: {
                 name: '钻石',
@@ -473,10 +588,12 @@ class ItemFactory {
                 value: 500,
                 color: '#E0FFFF',
                 strokeColor: '#B0E0E6',
-                rotationSpeed: 0.02,
+                rotationSpeed: 0, // 移除转动
                 glowing: true,
                 pulseSpeed: 0.005,
-                pulseAmount: 0.15
+                pulseAmount: 0.15,
+                applyGravity: false, // 埋藏时不受重力
+                buried: true
             },
             stone: {
                 name: '石头',
@@ -486,7 +603,9 @@ class ItemFactory {
                 value: 5,
                 color: '#696969',
                 strokeColor: '#2F4F4F',
-                rotationSpeed: 0.001
+                rotationSpeed: 0, // 移除转动
+                applyGravity: false, // 埋藏时不受重力
+                buried: true
             },
             bone: {
                 name: '骨头',
@@ -496,7 +615,9 @@ class ItemFactory {
                 value: 10,
                 color: '#F5F5DC',
                 strokeColor: '#D2B48C',
-                rotationSpeed: 0.005
+                rotationSpeed: 0, // 移除转动
+                applyGravity: false, // 埋藏时不受重力
+                buried: true
             },
             treasure_chest: {
                 name: '宝箱',
@@ -510,7 +631,9 @@ class ItemFactory {
                 strokeWidth: 3,
                 glowing: true,
                 pulseSpeed: 0.002,
-                pulseAmount: 0.08
+                pulseAmount: 0.08,
+                applyGravity: false, // 埋藏时不受重力
+                buried: true
             },
             dynamite: {
                 name: '炸药',
@@ -520,7 +643,9 @@ class ItemFactory {
                 value: 0,
                 color: '#8B0000',
                 strokeColor: '#000000',
-                special: true
+                special: true,
+                applyGravity: false, // 埋藏时不受重力
+                buried: true
             },
             mystery_bag: {
                 name: '神秘袋',
@@ -532,12 +657,14 @@ class ItemFactory {
                 topColor: '#654321',
                 strokeColor: '#FFD700',
                 glowing: true,
-                special: true
+                special: true,
+                applyGravity: false, // 埋藏时不受重力
+                buried: true
             }
         };
     }
 
-    // 创建物品
+    // 创建物品 - 支持大小形状随机化
     createItem(x, y, type) {
         const config = this.itemConfigs[type];
         if (!config) {
@@ -545,7 +672,44 @@ class ItemFactory {
             return null;
         }
 
-        return new GameItem(x, y, type, { ...config });
+        // 克隆配置以避免修改原始配置
+        const itemConfig = { ...config };
+
+        // 随机化半径（大小）- 根据物品类型调整变化范围
+        const sizeVariation = this.getSizeVariation(type);
+        const radiusMultiplier = 1 + (Math.random() - 0.5) * sizeVariation;
+        itemConfig.radius = Math.max(8, config.radius * radiusMultiplier);
+
+        // 随机化形状参数
+        itemConfig.shapeVariation = {
+            // 不规则度：0-1，值越高越不规则
+            irregularity: Math.random() * 0.5,
+            // 拉伸比例：控制宽高比
+            aspectRatio: 0.7 + Math.random() * 0.6, // 0.7-1.3
+            // 边缘粗糙度
+            roughness: Math.random() * 0.3,
+            // 形状种子，用于保持一致的随机形状
+            shapeSeed: Math.random()
+        };
+
+        return new GameItem(x, y, type, itemConfig);
+    }
+
+    // 获取不同物品类型的大小变化范围
+    getSizeVariation(type) {
+        const variations = {
+            'gold_small': 0.4,    // 小金块：±20%
+            'gold_medium': 0.6,   // 中金块：±30%
+            'gold_large': 0.8,    // 大金块：±40%
+            'diamond': 0.3,       // 钻石：±15% (保持相对规整)
+            'stone': 0.8,         // 石头：±40% (最不规则)
+            'bone': 0.5,          // 骨头：±25%
+            'treasure_chest': 0.2, // 宝箱：±10% (形状相对固定)
+            'dynamite': 0.1,      // 炸药：±5% (工业品，较规整)
+            'mystery_bag': 0.3    // 神秘袋：±15%
+        };
+
+        return variations[type] || 0.3;
     }
 
     // 获取物品配置
@@ -562,12 +726,12 @@ class ItemFactory {
         return this.createItem(x, y, selectedType);
     }
 
-    // 批量生成物品
+    // 批量生成物品 - 优化的地下随机分布
     generateItems(count, bounds, distribution) {
         const items = [];
-        const minDistance = 30; // 物品之间的最小距离，确保散开
-        const maxAttempts = 50; // 每个物品的最大尝试次数
-        const placedPositions = []; // 已放置物品的位置
+        const minDistance = 25; // 减少最小距离，让分布更紧密自然
+        const maxAttempts = 100; // 增加尝试次数
+        const placedPositions = [];
 
         for (let i = 0; i < count; i++) {
             const types = Object.keys(distribution);
@@ -578,39 +742,48 @@ class ItemFactory {
             let validPosition = false;
             let attempts = 0;
 
-            // 尝试找到合适的位置，确保物品散开
+            // 优化的地下分布算法
             while (!validPosition && attempts < maxAttempts) {
-                x = Utils.randomBetween(bounds.minX, bounds.maxX);
+                // 水平位置完全随机
+                x = Utils.randomBetween(bounds.minX + 30, bounds.maxX - 30);
 
-                // 根据物品类型和价值决定生成深度
-                if (selectedType.includes('diamond')) {
-                    // 钻石在最深层 (80%-100%)
-                    y = Utils.randomBetween(
-                        bounds.minY + (bounds.maxY - bounds.minY) * 0.8,
-                        bounds.maxY
-                    );
-                } else if (selectedType.includes('gold_large') || selectedType.includes('treasure')) {
-                    // 大金块和宝箱在深层 (60%-90%)
-                    y = Utils.randomBetween(
-                        bounds.minY + (bounds.maxY - bounds.minY) * 0.6,
-                        bounds.minY + (bounds.maxY - bounds.minY) * 0.9
-                    );
+                // 垂直分布 - 改进的深度算法
+                const depthRatio = Math.random(); // 0-1的随机深度比例
+                const baseDepth = bounds.minY + (bounds.maxY - bounds.minY) * 0.2; // 从20%深度开始
+
+                if (selectedType.includes('diamond') || selectedType.includes('treasure')) {
+                    // 钻石和宝箱：深层分布，但有一定随机性 (50%-95%)
+                    const minDepth = 0.5 + Math.random() * 0.2; // 50%-70%
+                    const maxDepth = 0.75 + Math.random() * 0.2; // 75%-95%
+                    y = bounds.minY + (bounds.maxY - bounds.minY) * Utils.randomBetween(minDepth, maxDepth);
+                } else if (selectedType.includes('gold_large')) {
+                    // 大金块：中深层随机分布 (30%-80%)
+                    const minDepth = 0.3 + Math.random() * 0.15; // 30%-45%
+                    const maxDepth = 0.65 + Math.random() * 0.15; // 65%-80%
+                    y = bounds.minY + (bounds.maxY - bounds.minY) * Utils.randomBetween(minDepth, maxDepth);
                 } else if (selectedType.includes('gold_medium')) {
-                    // 中金块在中深层 (40%-80%)
-                    y = Utils.randomBetween(
-                        bounds.minY + (bounds.maxY - bounds.minY) * 0.4,
-                        bounds.minY + (bounds.maxY - bounds.minY) * 0.8
-                    );
+                    // 中金块：中层随机分布 (20%-70%)
+                    const minDepth = 0.2 + Math.random() * 0.1; // 20%-30%
+                    const maxDepth = 0.6 + Math.random() * 0.1; // 60%-70%
+                    y = bounds.minY + (bounds.maxY - bounds.minY) * Utils.randomBetween(minDepth, maxDepth);
                 } else if (selectedType.includes('gold_small')) {
-                    // 小金块在中层 (20%-70%)
-                    y = Utils.randomBetween(
-                        bounds.minY + (bounds.maxY - bounds.minY) * 0.2,
-                        bounds.minY + (bounds.maxY - bounds.minY) * 0.7
-                    );
+                    // 小金块：浅中层随机分布 (10%-60%)
+                    const minDepth = 0.1 + Math.random() * 0.1; // 10%-20%
+                    const maxDepth = 0.5 + Math.random() * 0.1; // 50%-60%
+                    y = bounds.minY + (bounds.maxY - bounds.minY) * Utils.randomBetween(minDepth, maxDepth);
                 } else {
-                    // 石头、骨头等普通物品分布在整个区域
-                    y = Utils.randomBetween(bounds.minY, bounds.maxY);
+                    // 石头、骨头等：全区域随机分布，但倾向于浅层
+                    const depthBias = Math.pow(Math.random(), 1.5); // 偏向浅层的分布
+                    y = bounds.minY + (bounds.maxY - bounds.minY) * depthBias;
                 }
+
+                // 添加小幅度的随机偏移，增加自然感
+                x += (Math.random() - 0.5) * 40;
+                y += (Math.random() - 0.5) * 30;
+
+                // 确保不超出边界
+                x = Math.max(bounds.minX + 20, Math.min(bounds.maxX - 20, x));
+                y = Math.max(bounds.minY + 20, Math.min(bounds.maxY - 20, y));
 
                 // 检查与已放置物品的距离
                 validPosition = true;
@@ -625,19 +798,20 @@ class ItemFactory {
                 attempts++;
             }
 
-            // 如果找不到合适位置，使用随机位置
+            // 如果还是找不到位置，使用安全的随机位置
             if (!validPosition) {
-                x = Utils.randomBetween(bounds.minX, bounds.maxX);
-                y = Utils.randomBetween(bounds.minY, bounds.maxY);
+                x = Utils.randomBetween(bounds.minX + 40, bounds.maxX - 40);
+                y = Utils.randomBetween(bounds.minY + 40, bounds.maxY - 40);
             }
 
             const item = this.createItem(x, y, selectedType);
             if (item) {
                 items.push(item);
-                placedPositions.push({ x, y });
+                placedPositions.push({ x, y, type: selectedType });
             }
         }
 
+        console.log(`🗿 生成了 ${items.length} 个物品，分布在地下各层`);
         return items;
     }
 }

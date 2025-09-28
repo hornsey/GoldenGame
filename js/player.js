@@ -482,26 +482,43 @@ class Hook extends PhysicsObject {
 
     // 更新延伸状态
     updateExtending() {
-        // 检查是否撞到屏幕边界（而不是最大长度限制）
+        // 检查是否撞到屏幕边界（立即返回）
         const canvas = this.player.game?.canvas || { width: 800, height: 600 };
 
-        if (this.x < 0 || this.x > canvas.width || this.y > canvas.height) {
+        if (this.x <= 10 || this.x >= canvas.width - 10 || this.y >= canvas.height - 10) {
+            console.log(`🚧 钩子触达边界: x=${this.x.toFixed(1)}, y=${this.y.toFixed(1)}, 边界: ${canvas.width}x${canvas.height}`);
             this.startRetracting();
         }
     }
 
     // 更新收缩状态
     updateRetracting() {
-        // 向玩家移动
-        const dx = this.player.x - this.x;
-        const dy = (this.player.y + 30) - this.y;
+        // 目标位置：矿工正下方30像素处
+        const targetX = this.player.x;
+        const targetY = this.player.y + 30;
+
+        const dx = targetX - this.x;
+        const dy = targetY - this.y;
         const distance = Math.sqrt(dx * dx + dy * dy);
 
-        if (distance > 5) {
+        // 增加容差，但确保不会卡住
+        if (distance > 3) {
             const speed = this.retractSpeed * (this.grabbedItem ? 0.7 : 1);
             this.vx = (dx / distance) * speed;
             this.vy = (dy / distance) * speed;
+
+            // 防止过度收缩：如果钩子已经在矿工上方，强制停止
+            if (this.y <= this.player.y + 25) {
+                this.x = targetX;
+                this.y = targetY;
+                this.returnToPlayer();
+            }
         } else {
+            // 确保钩子精确到达目标位置
+            this.x = targetX;
+            this.y = targetY;
+            this.vx = 0;
+            this.vy = 0;
             this.returnToPlayer();
         }
     }
@@ -690,14 +707,18 @@ class Hook extends PhysicsObject {
         }
     }
 
-    // 处理碰撞
+    // 处理碰撞 - 修复抓取机制，任何状态下都能抓取
     handleCollision(other) {
-        if (this.state === 'extending' && other instanceof GameItem && !other.grabbed) {
-            // 检查是否可以抓取这个物品
-            if (other.mass <= this.maxWeight) {
-                this.grabItem(other);
+        if (other instanceof GameItem && !other.grabbed && !this.grabbedItem) {
+            // 移除重量限制和状态限制，只要碰到就能抓取
+            this.grabItem(other);
+
+            // 如果在延伸状态，开始收回
+            if (this.state === 'extending') {
+                this.startRetracting();
             }
-            this.startRetracting();
+
+            console.log(`🎣 钩子抓取了 ${other.config.name}!`);
         }
     }
 

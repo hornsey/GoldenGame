@@ -28,6 +28,7 @@ class UIManager {
             this.elements.set('loadingScreen', Utils.$('#loadingScreen'));
 
             // HUD元素
+            this.elements.set('currentLevel', Utils.$('#currentLevel'));
             this.elements.set('currentScore', Utils.$('#currentScore'));
             this.elements.set('currentMoney', Utils.$('#currentMoney'));
             this.elements.set('targetScore', Utils.$('#targetScore'));
@@ -266,11 +267,20 @@ class UIManager {
 
     // 更新HUD
     updateHUD(gameState) {
+        this.updateLevel(gameState.level);
         this.updateScore(gameState.score);
         this.updateMoney(gameState.money);
         this.updateTarget(gameState.target);
         this.updateTime(gameState.timeRemaining);
         this.updateProgress(gameState.progress);
+    }
+
+    // 更新关卡显示
+    updateLevel(level) {
+        const element = this.elements.get('currentLevel');
+        if (element) {
+            element.textContent = level;
+        }
     }
 
     // 更新分数显示
