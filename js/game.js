@@ -8,6 +8,7 @@ class Game {
         this.money = 0;
         this.timeRemaining = 60;
         this.targetScore = 1000;
+        this.levelStartScore = 0; // 记录关卡开始时的分数，用于重试
 
         // 游戏对象
         this.canvas = null;
@@ -412,6 +413,9 @@ class Game {
             console.log(`🎮 开始关卡 ${levelId}，保持当前分数: ${this.score}`);
         }
 
+        // 记录本关开始时的分数，用于重试
+        this.levelStartScore = this.score;
+
         // 重置玩家
         this.player.reset();
 
@@ -598,9 +602,12 @@ class Game {
 
     // 重试关卡
     retryLevel() {
-        // 重试时重置时间，但保持分数规则
+        // 恢复到关卡开始时的分数
+        this.score = this.levelStartScore;
+
+        // 重试时重置时间，恢复初始分数
         this.startLevel(this.currentLevel);
-        console.log(`🔄 重试关卡 ${this.currentLevel}，时间重置为60秒`);
+        console.log(`🔄 重试关卡 ${this.currentLevel}，时间重置为60秒，分数恢复为: ${this.levelStartScore}`);
     }
 
     // 返回主菜单

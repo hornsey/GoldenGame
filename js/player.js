@@ -707,16 +707,14 @@ class Hook extends PhysicsObject {
         }
     }
 
-    // 处理碰撞 - 修复抓取机制，任何状态下都能抓取
+    // 处理碰撞 - 修复抓取机制，允许钩子继续伸长
     handleCollision(other) {
         if (other instanceof GameItem && !other.grabbed && !this.grabbedItem) {
-            // 移除重量限制和状态限制，只要碰到就能抓取
+            // 只要碰到就能抓取
             this.grabItem(other);
 
-            // 如果在延伸状态，开始收回
-            if (this.state === 'extending') {
-                this.startRetracting();
-            }
+            // 抓取物品后立即开始收回，不管之前的状态
+            this.startRetracting();
 
             console.log(`🎣 钩子抓取了 ${other.config.name}!`);
         }
